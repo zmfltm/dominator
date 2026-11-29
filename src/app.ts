@@ -27,6 +27,7 @@ import {
 } from './previews';
 import type { ProgressEvent } from './progress';
 import {
+  parseSoundCloudLimit,
   resolveSoundCloudUrl,
   SoundCloudError,
   SoundCloudLimitError,
@@ -112,7 +113,7 @@ app.post('/api/soundcloud', async (c) => {
   if (typeof body !== 'object' || body === null) {
     return c.json({ error: 'request body must be a JSON object' }, 400);
   }
-  const url = (body as Record<string, unknown>).url;
+  const { url, limit } = body as Record<string, unknown>;
   const parsed = parseJobRequest({ url, format: 'mp4' });
   if (!parsed.ok) {
     return c.json({ error: parsed.error }, 400);
@@ -120,8 +121,12 @@ app.post('/api/soundcloud', async (c) => {
   if (!isSoundCloudUrl(parsed.value.url)) {
     return c.json({ error: 'only SoundCloud URLs can be expanded here' }, 400);
   }
+  const parsedLimit = parseSoundCloudLimit(limit);
+  if (!parsedLimit.ok) {
+    return c.json({ error: parsedLimit.error }, 400);
+  }
   try {
-    const result = await resolveSoundCloudUrl(parsed.value.url);
+    const result = await resolveSoundCloudUrl(parsed.value.url, { limit: parsedLimit.value });
     return c.json(result);
   } catch (err) {
     if (err instanceof SoundCloudLimitError) {

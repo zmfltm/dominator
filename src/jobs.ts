@@ -20,7 +20,7 @@ import {
 import { DETACH_CHILD_PROCESS, signalProcessTree } from './process';
 import { parseProgressLine, type ProgressEvent } from './progress';
 import { isSoundCloudUrl, isTwitterUrl, isYouTubeUrl, type JobRequest } from './validate';
-import { youtubeExtractorArgs } from './ytdlp';
+import { prepareSoundCloudAuthArgs, youtubeExtractorArgs, type PreparedYtDlpAuth } from './ytdlp';
 
 export const TEMP_PREFIX = 'dominator-';
 
@@ -211,13 +211,14 @@ export function parseJobTitleLine(line: string): string | undefined {
 export function buildYtDlpArgs(
   request: JobRequest,
   dir: string,
-  options: { sections?: boolean; fast?: boolean } = {},
+  options: { sections?: boolean; fast?: boolean; authArgs?: string[] } = {},
 ): string[] {
   const section = options.sections && request.clip
     ? ['--download-sections', `*${request.clip.start}-${request.clip.end}`]
     : [];
   return [
     '--ignore-config',
+    ...(options.authArgs ?? []),
     ...youtubeExtractorArgs(request.url, { fast: options.fast }),
     ...formatArgs(request),
     ...section,
@@ -373,8 +374,15 @@ export async function startJob(request: JobRequest): Promise<Job> {
 
   startingJobs += 1;
   let dir: string;
+  let auth: PreparedYtDlpAuth;
   try {
     dir = await mkdtemp(join(tmpdir(), TEMP_PREFIX));
+    try {
+      auth = await prepareSoundCloudAuthArgs(request.url, { dir });
+    } catch (err) {
+      await rm(dir, { recursive: true, force: true }).catch(() => {});
+      throw err;
+    }
   } catch (err) {
     startingJobs -= 1;
     throw err;
@@ -397,9 +405,15 @@ export async function startJob(request: JobRequest): Promise<Job> {
 
   const useSections = sectionDownloads && Boolean(request.clip);
   if (request.clip) job.clipMode = useSections ? 'section' : 'full';
-  spawnDownload(job, request, dir, useSections, true);
+  spawnDownload(job, request, dir, useSections, true, auth);
 
   return job;
+}
+
+const THUMBNAIL_EXTENSIONS = new Set(['.jpg', '.jpeg', '.png', '.webp']);
+
+export function isUnsupportedThumbnailEmbedError(stderr: string): boolean {
+  return /supported filetypes for thumbnail embedding/i.test(stderr);
 }
 
 function spawnDownload(
@@ -408,8 +422,13 @@ function spawnDownload(
   dir: string,
   useSections: boolean,
   fastYouTube: boolean,
+  auth: PreparedYtDlpAuth,
 ): void {
-  const args = buildYtDlpArgs(request, dir, { sections: useSections, fast: fastYouTube });
+  const args = buildYtDlpArgs(request, dir, {
+    sections: useSections,
+    fast: fastYouTube,
+    authArgs: auth.args,
+  });
   let child: ChildProcessByStdio<null, Readable, Readable>;
   try {
     child = spawn('yt-dlp', args, {
@@ -417,6 +436,7 @@ function spawnDownload(
       stdio: ['ignore', 'pipe', 'pipe'],
     });
   } catch (err) {
+    void auth.cleanup().catch(() => {});
     failJob(job, `failed to start yt-dlp: ${(err as Error).message}`);
     return;
   }
@@ -459,20 +479,47 @@ function spawnDownload(
   });
 
   child.on('error', (err) => {
+    void auth.cleanup().catch(() => {});
     if (job.status !== 'running') return;
     failJob(job, `failed to start yt-dlp: ${err.message}`);
   });
 
   child.on('close', async (code) => {
-    if (job.status !== 'running') return;
-    if (code !== 0) {
-      if (fastYouTube && isYouTubeUrl(request.url)) {
-        spawnDownload(job, request, dir, useSections, false);
-        return;
-      }
-      failJob(job, extractError(stderr) ?? `yt-dlp exited with code ${code}`);
+    if (job.status !== 'running') {
+      void auth.cleanup().catch(() => {});
       return;
     }
+    if (code !== 0) {
+      if (fastYouTube && isYouTubeUrl(request.url)) {
+        spawnDownload(job, request, dir, useSections, false, auth);
+        return;
+      }
+      await auth.cleanup().catch(() => {});
+      // yt-dlp fails EmbedThumbnailPP on original WAV/AIFF files after the audio
+      // itself is already written to disk. Keep the downloaded audio file instead
+      // of failing the job or re-downloading it.
+      const recovered = isSoundCloudUrl(request.url) && isUnsupportedThumbnailEmbedError(stderr)
+        ? await findDownloadedFile(job.dir)
+        : undefined;
+      if (!recovered) {
+        if (job.status !== 'running') return;
+        failJob(job, extractError(stderr) ?? `yt-dlp exited with code ${code}`);
+        return;
+      }
+      try {
+        if (job.status !== 'running') return;
+        job.filePath = recovered;
+        job.status = 'done';
+        job.completedAt = Date.now();
+        clearTimeout(job.deadline);
+        job.events.emit('done');
+      } catch (err) {
+        if (job.status !== 'running') return;
+        failJob(job, `could not prepare output: ${(err as Error).message}`);
+      }
+      return;
+    }
+    await auth.cleanup().catch(() => {});
     try {
       const filePath = await findDownloadedFile(job.dir);
       if (job.status !== 'running') return;
@@ -495,16 +542,21 @@ function spawnDownload(
   });
 }
 
-async function findDownloadedFile(dir: string): Promise<string | undefined> {
+export async function findDownloadedFile(dir: string): Promise<string | undefined> {
   const entries = await readdir(dir, { withFileTypes: true });
   const files = entries
     .filter((entry) => entry.isFile())
     .map((entry) => entry.name)
     .filter((name) => (
-      !name.endsWith('.part') && !name.endsWith('.ytdl') && !name.endsWith('.temp')
+      !name.startsWith('.') &&
+      !name.endsWith('.part') &&
+      !name.endsWith('.ytdl') &&
+      !name.endsWith('.temp')
     ))
     .sort();
-  return files[0] ? join(dir, files[0]) : undefined;
+  const media = files.filter((name) => !THUMBNAIL_EXTENSIONS.has(parse(name).ext.toLowerCase()));
+  const chosen = media[0] ?? files[0];
+  return chosen ? join(dir, chosen) : undefined;
 }
 
 async function trimDownloadedFile(

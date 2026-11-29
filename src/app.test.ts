@@ -52,6 +52,16 @@ describe('POST /api/soundcloud', () => {
     expect(res.status).toBe(400);
     expect((await res.json()).error).toBe('only SoundCloud URLs can be expanded here');
   });
+
+  it('rejects invalid track limits before spawning yt-dlp', async () => {
+    const res = await app.request('/api/soundcloud', {
+      method: 'POST',
+      headers: { 'content-type': 'application/json' },
+      body: JSON.stringify({ url: 'https://soundcloud.com/user/likes', limit: 0 }),
+    });
+    expect(res.status).toBe(400);
+    expect((await res.json()).error).toBe('limit must be a whole number from 1 to 500');
+  });
 });
 
 describe('POST /api/previews', () => {

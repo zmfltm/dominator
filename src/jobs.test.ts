@@ -1,3 +1,6 @@
+import { mkdtemp, rm, writeFile } from 'node:fs/promises';
+import { tmpdir } from 'node:os';
+import { join } from 'node:path';
 import { describe, expect, it } from 'vitest';
 import {
   buildFfmpegCopyClipArgs,
@@ -5,10 +8,12 @@ import {
   buildYtDlpArgs,
   clipOutputPath,
   DEFAULT_JOB_TIMEOUT_MS,
+  findDownloadedFile,
   formatClipTimestamp,
   isAtJobLimit,
   isOwnedTempDirName,
   isStale,
+  isUnsupportedThumbnailEmbedError,
   MAX_RUNNING_JOBS,
   parseJobTimeoutMs,
   parseJobTitleLine,
@@ -211,6 +216,41 @@ describe('clip args', () => {
     expect(args).toContain('/tmp/dominator-test/03 - %(title)s.%(ext)s');
     expect(args.at(-2)).toBe('--');
     expect(args.at(-1)).toBe(url);
+  });
+
+  it('includes optional auth args before the URL separator', () => {
+    const url = 'https://soundcloud.com/artist/track';
+    const args = buildYtDlpArgs(
+      { url, format: 'audio' },
+      '/tmp/dominator-test',
+      { authArgs: ['--cookies', '/tmp/dominator-test/.dominator-soundcloud-cookies.txt'] },
+    );
+
+    expect(args[args.indexOf('--cookies') + 1]).toBe(
+      '/tmp/dominator-test/.dominator-soundcloud-cookies.txt',
+    );
+    expect(args.slice(-2)).toEqual(['--', url]);
+  });
+
+  it('detects yt-dlp unsupported thumbnail embedding errors on WAV/AIFF files', () => {
+    expect(
+      isUnsupportedThumbnailEmbedError(
+        'ERROR: Supported filetypes for thumbnail embedding are: mp3, mkv/mka, ogg/opus/flac, m4a/mp4/m4v/mov',
+      ),
+    ).toBe(true);
+    expect(isUnsupportedThumbnailEmbedError('ERROR: HTTP Error 404: Not Found')).toBe(false);
+  });
+
+  it('prefers the downloaded audio file over leftover thumbnails or hidden cookie files', async () => {
+    const dir = await mkdtemp(join(tmpdir(), 'dominator-find-'));
+    try {
+      await writeFile(join(dir, '.dominator-soundcloud-cookies.txt'), 'secret');
+      await writeFile(join(dir, 'track.jpg'), 'thumb');
+      await writeFile(join(dir, 'track.wav'), 'audio');
+      expect(await findDownloadedFile(dir)).toBe(join(dir, 'track.wav'));
+    } finally {
+      await rm(dir, { recursive: true, force: true });
+    }
   });
 
   it('does not embed thumbnails for non-SoundCloud downloads', () => {

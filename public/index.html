@@ -147,6 +147,51 @@
     );
     box-shadow: 0 0 10px rgba(76, 205, 255, 0.28);
   }
+  .horizon-scan {
+    position: absolute;
+    left: 0;
+    right: 0;
+    bottom: 0;
+    height: 1.5px;
+    overflow: hidden;
+    pointer-events: none;
+    opacity: 0;
+    transition: opacity 150ms ease;
+  }
+  form.is-loading .horizon-scan { opacity: 1; }
+  .horizon-scan::after {
+    content: '';
+    display: block;
+    width: 34%;
+    height: 100%;
+    background: linear-gradient(90deg, transparent 0%, var(--accent) 50%, transparent 100%);
+    box-shadow: 0 0 12px var(--glow);
+    will-change: transform;
+  }
+  form.is-loading .horizon-scan::after {
+    animation: bar-scan 1.15s cubic-bezier(0.4, 0, 0.2, 1) infinite;
+  }
+  #soundcloudLimit {
+    flex: 0 0 54px;
+    width: 54px;
+    min-height: 28px;
+    align-self: center;
+    padding: 0 6px;
+    margin-right: 4px;
+    border: 1px solid var(--line);
+    color: var(--fg);
+    font-size: 12px;
+    font-variant-numeric: tabular-nums;
+    text-align: center;
+    -moz-appearance: textfield;
+  }
+  #soundcloudLimit::-webkit-outer-spin-button,
+  #soundcloudLimit::-webkit-inner-spin-button {
+    -webkit-appearance: none;
+    margin: 0;
+  }
+  #soundcloudLimit::placeholder { color: var(--dim); opacity: 0.7; }
+  #soundcloudLimit:focus { border-color: var(--line-strong); }
 
   input {
     flex: 1;
@@ -663,6 +708,35 @@
     transform-origin: left;
     transition: transform 0.25s linear;
   }
+  .bar.indeterminate div {
+    width: 34%;
+    background: linear-gradient(90deg, transparent 0%, var(--accent) 50%, transparent 100%);
+    transition: none;
+    will-change: transform;
+    animation: bar-scan 1.15s cubic-bezier(0.4, 0, 0.2, 1) infinite;
+  }
+  .job.is-loading .site-icon {
+    color: var(--accent);
+    will-change: opacity;
+    animation: loading-pulse 1.2s ease-in-out infinite;
+  }
+  .job.title-loading .job-url {
+    color: var(--dim);
+    will-change: opacity;
+    animation: title-loading-pulse 1.2s ease-in-out infinite;
+  }
+  @keyframes bar-scan {
+    0% { transform: translateX(-110%); }
+    100% { transform: translateX(310%); }
+  }
+  @keyframes loading-pulse {
+    0%, 100% { opacity: 0.42; }
+    50% { opacity: 1; }
+  }
+  @keyframes title-loading-pulse {
+    0%, 100% { opacity: 0.6; }
+    50% { opacity: 0.92; }
+  }
   .job-state {
     color: var(--dim);
     font-size: 11px;
@@ -737,9 +811,14 @@
     .brand::before { width: 180px; height: 180px; }
     .logo { width: 92px; }
     form.has-input { flex-wrap: wrap; }
-    form.has-input input {
+    form.has-input #url {
       flex-basis: 100%;
       min-height: 44px;
+    }
+    form.has-input #soundcloudLimit {
+      flex: 0 0 64px;
+      min-height: 44px;
+      font-size: 16px;
     }
     form.has-input button { flex: 1; padding-inline: 10px; }
     .job-top { flex-direction: column; gap: 8px; }
@@ -759,6 +838,8 @@
   }
   @media (prefers-reduced-motion: reduce) {
     *, *::before, *::after { transition: none !important; animation: none !important; }
+    .bar.indeterminate div { width: 100%; transform: none; opacity: 0.35; }
+    form.is-loading .horizon-scan::after { width: 100%; transform: none; opacity: 0.45; }
   }
 </style>
 </head>
@@ -771,10 +852,12 @@
     <button id="clearText" type="button" title="clear text" aria-label="clear text" hidden disabled data-icon="close"></button>
     <form id="form">
       <input id="url" type="text" aria-label="media URL" autofocus spellcheck="false">
+      <input id="soundcloudLimit" type="number" min="1" max="500" step="1" inputmode="numeric" placeholder="max" title="max SoundCloud tracks (1-500, blank for all)" aria-label="max SoundCloud tracks" hidden disabled>
       <button id="add" type="button" hidden disabled aria-label="add to queue" data-icon="add"></button>
       <button id="clipInput" type="button" hidden disabled aria-label="edit clip" aria-expanded="false" aria-controls="inputClipPanel" data-icon="clip"></button>
       <button id="compress" type="button" title="compress file" aria-label="compress file" aria-expanded="false" aria-controls="compressPanel" data-icon="compress"></button>
       <button id="download" type="submit" aria-label="download" disabled data-icon="download"></button>
+      <span class="horizon-scan" aria-hidden="true"></span>
     </form>
     <input id="compressFile" type="file" accept="video/*,audio/*" multiple hidden tabindex="-1" aria-hidden="true">
     <div id="compressPanel" class="compress-panel" hidden>
@@ -837,6 +920,7 @@
   const form = document.getElementById('form');
   const inputWrap = document.querySelector('.input-wrap');
   const urlInput = document.getElementById('url');
+  const soundcloudLimitInput = document.getElementById('soundcloudLimit');
   const addButton = document.getElementById('add');
   const clipInputButton = document.getElementById('clipInput');
   const inputClipPanel = document.getElementById('inputClipPanel');
@@ -1247,24 +1331,38 @@
   function updateControls() {
     const inputUrls = urlInput.value.trim().split(/\s+/).filter(Boolean);
     const hasInput = inputUrls.length > 0;
+    const hasSoundCloud = inputUrls.some((url) => sourceForUrl(url) === 'soundcloud');
     const canClipInput = hasInput && !inputUrls.some((url) => ['soundcloud', 'discord'].includes(sourceForUrl(url)));
     const hasQueuedOrCanceled = queuedCount() > 0 || restartableCount() > 0;
     const active = activeCount();
 
     toggleButton(addButton, hasInput);
     toggleButton(clipInputButton, canClipInput);
+    toggleButton(soundcloudLimitInput, hasSoundCloud);
     toggleButton(clearTextButton, hasInput);
     toggleButton(cancelButton, active > 0);
     toggleButton(clearButton, items.length > 0);
     form.classList.toggle('has-input', hasInput);
+    form.classList.toggle('is-loading', inputResolving);
     form.setAttribute('aria-busy', inputResolving ? 'true' : 'false');
 
+    if (!hasSoundCloud) soundcloudLimitInput.value = '';
     if (!canClipInput) resetInputClip();
     updateInputClipControls(canClipInput);
 
     addButton.disabled = !hasInput || inputResolving;
+    soundcloudLimitInput.disabled = !hasSoundCloud || inputResolving;
     downloadButton.disabled = inputResolving || (!hasInput && !hasQueuedOrCanceled);
     downloadButton.classList.toggle('ready', !downloadButton.disabled);
+  }
+
+  function isIndeterminateLoading(item) {
+    if (item.status === 'queued') return Boolean(item.titleLoading);
+    if (item.status === 'starting' || item.status === 'processing' || item.status === 'saving') return true;
+    if (['uploading', 'downloading', 'compressing'].includes(item.status)) {
+      return item.percent === null || item.percent === undefined;
+    }
+    return false;
   }
 
   function progressScale(item) {
@@ -2405,13 +2503,18 @@
   // place instead of rebuilding every row.
   function patchProgress(item) {
     const row = rowElements.get(item.localId);
-    const fill = row?.querySelector('.bar > div');
+    const bar = row?.querySelector('.bar');
+    const fill = bar?.querySelector('div');
     const state = row?.querySelector('.job-state');
-    if (!fill || !state || renderFrame || renderQueued) {
+    if (!row || !bar || !fill || !state || renderFrame || renderQueued) {
       scheduleRender();
       return;
     }
-    fill.style.transform = 'scaleX(' + progressScale(item) + ')';
+    const indeterminate = isIndeterminateLoading(item);
+    row.classList.toggle('is-loading', indeterminate);
+    row.classList.toggle('title-loading', Boolean(item.titleLoading));
+    bar.classList.toggle('indeterminate', indeterminate);
+    fill.style.transform = indeterminate ? '' : 'scaleX(' + progressScale(item) + ')';
     state.textContent = statusText(item);
   }
 
@@ -2435,9 +2538,12 @@
     const nodes = items.map((item) => {
       const row = document.createElement('section');
       rowElements.set(item.localId, row);
+      const indeterminate = isIndeterminateLoading(item);
       row.className = 'job';
       row.dataset.localId = String(item.localId);
       row.classList.toggle('complete', item.status === 'complete');
+      row.classList.toggle('is-loading', indeterminate);
+      row.classList.toggle('title-loading', Boolean(item.titleLoading));
 
       const top = document.createElement('div');
       top.className = 'job-top';
@@ -2515,7 +2621,12 @@
         row.append(renderClipPanel(item, reusableVideos.get(String(item.localId)) || null));
       }
 
-      if (item.status !== 'queued' && item.status !== 'complete') {
+      if (item.status === 'queued' && item.titleLoading) {
+        const bar = document.createElement('div');
+        bar.className = 'bar indeterminate';
+        bar.append(document.createElement('div'));
+        row.append(bar);
+      } else if (item.status !== 'queued' && item.status !== 'complete') {
         const state = document.createElement('p');
         state.className = 'job-state';
         state.classList.toggle('error', item.status === 'failed' || item.status === 'invalid');
@@ -2526,8 +2637,9 @@
         } else {
           const bar = document.createElement('div');
           bar.className = 'bar';
+          bar.classList.toggle('indeterminate', indeterminate);
           const fill = document.createElement('div');
-          fill.style.transform = 'scaleX(' + progressScale(item) + ')';
+          if (!indeterminate) fill.style.transform = 'scaleX(' + progressScale(item) + ')';
           bar.append(fill);
           row.append(bar, state);
         }
@@ -2824,6 +2936,16 @@
     const applySharedClip = inputClipOpen || urls.length === 1;
     const clipStart = applySharedClip ? inputClipStart.value.trim() : '';
     const clipEnd = applySharedClip ? inputClipEnd.value.trim() : '';
+    const limitText = soundcloudLimitInput.value.trim();
+    let soundcloudLimit = undefined;
+    if (limitText && urls.some((url) => sourceForUrl(url) === 'soundcloud')) {
+      const parsedLimit = Number(limitText);
+      if (!Number.isSafeInteger(parsedLimit) || parsedLimit < 1 || parsedLimit > 500) {
+        setStatus('max tracks must be a whole number from 1 to 500', true);
+        return null;
+      }
+      soundcloudLimit = parsedLimit;
+    }
     const queued = [];
     const failedUrls = [];
     const resolveToken = inputResolveToken + 1;
@@ -2831,6 +2953,7 @@
     let lastError = null;
 
     urlInput.value = '';
+    soundcloudLimitInput.value = '';
     resetInputClip();
     inputResolving = urls.some((url) => sourceForUrl(url) === 'soundcloud');
     if (inputResolving) setStatus('loading SoundCloud tracks');
@@ -2852,10 +2975,11 @@
         }
 
         try {
+          const payload = soundcloudLimit !== undefined ? { url, limit: soundcloudLimit } : { url };
           const response = await fetch('/api/soundcloud', {
             method: 'POST',
             headers: { 'content-type': 'application/json' },
-            body: JSON.stringify({ url }),
+            body: JSON.stringify(payload),
           });
           let data = {};
           try {
