@@ -1,15 +1,32 @@
-import { spawn } from 'node:child_process';
+import { spawn, type ChildProcess } from 'node:child_process';
 import { extractYtDlpError } from './metadata';
 import { DETACH_CHILD_PROCESS, signalProcessTree } from './process';
 import { isSoundCloudUrl, MAX_PLAYLIST_TRACKS } from './validate';
+import { prepareSoundCloudAuthArgs } from './ytdlp';
 
 export const MAX_SOUNDCLOUD_TRACKS = MAX_PLAYLIST_TRACKS;
+export const MAX_SOUNDCLOUD_FETCH_ENTRIES = MAX_SOUNDCLOUD_TRACKS + 1;
 export const SOUNDCLOUD_TIMEOUT_MS = 30_000;
 export const MAX_RUNNING_SOUNDCLOUD_LOOKUPS = 2;
 const MAX_OUTPUT_BYTES = 5 * 1024 * 1024;
 
 let runningLookups = 0;
-const lookupsByUrl = new Map<string, Promise<SoundCloudResult>>();
+const soundCloudChildren = new Set<ChildProcess>();
+const lookupsByKey = new Map<string, Promise<SoundCloudResult>>();
+
+export async function stopAllSoundCloud(timeoutMs = 3000): Promise<void> {
+  const exits = [...soundCloudChildren].map((child) => new Promise<void>((resolve) => {
+    child.once('close', () => resolve());
+    signalProcessTree(child, 'SIGTERM');
+    setTimeout(() => signalProcessTree(child, 'SIGKILL'), 1500).unref();
+  }));
+  let timer: NodeJS.Timeout | undefined;
+  const timeout = new Promise<void>((resolve) => {
+    timer = setTimeout(resolve, timeoutMs);
+  });
+  await Promise.race([Promise.all(exits), timeout]);
+  clearTimeout(timer);
+}
 
 export class SoundCloudError extends Error {
   constructor(message: string) {
@@ -35,12 +52,33 @@ export interface SoundCloudResult {
   tracks: SoundCloudTrack[];
 }
 
-export function buildSoundCloudYtDlpArgs(url: string): string[] {
+export type ParseLimitResult =
+  | { ok: true; value?: number }
+  | { ok: false; error: string };
+
+export function parseSoundCloudLimit(value: unknown): ParseLimitResult {
+  if (value === undefined || value === null || value === '') return { ok: true };
+  if (
+    typeof value !== 'number' ||
+    !Number.isSafeInteger(value) ||
+    value < 1 ||
+    value > MAX_SOUNDCLOUD_TRACKS
+  ) {
+    return { ok: false, error: `limit must be a whole number from 1 to ${MAX_SOUNDCLOUD_TRACKS}` };
+  }
+  return { ok: true, value };
+}
+
+export function buildSoundCloudYtDlpArgs(
+  url: string,
+  options: { authArgs?: string[] } = {},
+): string[] {
   return [
     '--ignore-config',
+    ...(options.authArgs ?? []),
     '--flat-playlist',
     '--playlist-end',
-    String(MAX_SOUNDCLOUD_TRACKS + 1),
+    String(MAX_SOUNDCLOUD_FETCH_ENTRIES),
     '--dump-single-json',
     '--no-warnings',
     '--',
@@ -48,7 +86,27 @@ export function buildSoundCloudYtDlpArgs(url: string): string[] {
   ];
 }
 
-export function parseSoundCloudOutput(output: string, sourceUrl: string): SoundCloudResult {
+function isNestedSoundCloudPlaylist(value: unknown): boolean {
+  if (typeof value !== 'object' || value === null) return false;
+  const entry = value as Record<string, unknown>;
+  if (entry._type === 'playlist') return true;
+  for (const candidate of [entry.webpage_url, entry.original_url, entry.url]) {
+    if (typeof candidate !== 'string') continue;
+    try {
+      const parsed = new URL(candidate);
+      if (/(?:^|\/)sets(?:\/|$)/i.test(parsed.pathname)) return true;
+    } catch {
+      continue;
+    }
+  }
+  return false;
+}
+
+export function parseSoundCloudOutput(
+  output: string,
+  sourceUrl: string,
+  limit?: number,
+): SoundCloudResult {
   let parsed: unknown;
   try {
     parsed = JSON.parse(output.trim()) as unknown;
@@ -62,14 +120,23 @@ export function parseSoundCloudOutput(output: string, sourceUrl: string): SoundC
 
   const playlistTitle = optionalTitle(data.title);
   if (Array.isArray(data.entries)) {
-    if (data.entries.length > MAX_SOUNDCLOUD_TRACKS) {
+    const hitFetchCap = data.entries.length >= MAX_SOUNDCLOUD_FETCH_ENTRIES;
+    const trackEntries = data.entries.filter(
+      (entry) => entry !== null && entry !== undefined && !isNestedSoundCloudPlaylist(entry),
+    );
+    if (limit === undefined && (trackEntries.length > MAX_SOUNDCLOUD_TRACKS || (hitFetchCap && trackEntries.length > 0))) {
       throw new SoundCloudError(
         `SoundCloud playlists are limited to ${MAX_SOUNDCLOUD_TRACKS} tracks`,
       );
     }
-    const tracks = data.entries.map((entry) => parseTrack(entry));
+    const bounded = limit !== undefined ? trackEntries.slice(0, limit) : trackEntries;
+    const tracks = bounded.map((entry) => parseTrack(entry));
     if (tracks.length === 0) {
-      throw new SoundCloudError('SoundCloud playlist contains no downloadable tracks');
+      throw new SoundCloudError(
+        hitFetchCap
+          ? `no individual tracks found in the first ${MAX_SOUNDCLOUD_FETCH_ENTRIES} SoundCloud items`
+          : 'SoundCloud playlist contains no downloadable tracks',
+      );
     }
     return playlistTitle ? { title: playlistTitle, tracks } : { tracks };
   }
@@ -108,105 +175,119 @@ function optionalTitle(value: unknown): string | undefined {
 
 export function resolveSoundCloudUrl(
   url: string,
-  timeoutMs = SOUNDCLOUD_TIMEOUT_MS,
+  options: { timeoutMs?: number; limit?: number } = {},
 ): Promise<SoundCloudResult> {
-  const existing = lookupsByUrl.get(url);
+  const timeoutMs = options.timeoutMs ?? SOUNDCLOUD_TIMEOUT_MS;
+  const limit = options.limit;
+  const key = `${url}\0${limit ?? ''}`;
+  const existing = lookupsByKey.get(key);
   if (existing) return existing;
   if (runningLookups >= MAX_RUNNING_SOUNDCLOUD_LOOKUPS) {
     throw new SoundCloudLimitError();
   }
 
   runningLookups += 1;
-  const lookup = runSoundCloudLookup(url, timeoutMs);
-  lookupsByUrl.set(url, lookup);
+  const lookup = runSoundCloudLookup(url, timeoutMs, limit);
+  lookupsByKey.set(key, lookup);
   void lookup.finally(() => {
     runningLookups -= 1;
-    if (lookupsByUrl.get(url) === lookup) lookupsByUrl.delete(url);
+    if (lookupsByKey.get(key) === lookup) lookupsByKey.delete(key);
   }).catch(() => {});
   return lookup;
 }
 
-function runSoundCloudLookup(url: string, timeoutMs: number): Promise<SoundCloudResult> {
-  return new Promise((resolve, reject) => {
-    const child = spawn('yt-dlp', buildSoundCloudYtDlpArgs(url), {
-      detached: DETACH_CHILD_PROCESS,
-      stdio: ['ignore', 'pipe', 'pipe'],
-    });
+async function runSoundCloudLookup(
+  url: string,
+  timeoutMs: number,
+  limit?: number,
+): Promise<SoundCloudResult> {
+  const auth = await prepareSoundCloudAuthArgs(url);
+  try {
+    return await new Promise<SoundCloudResult>((resolve, reject) => {
+      const child = spawn('yt-dlp', buildSoundCloudYtDlpArgs(url, { authArgs: auth.args }), {
+        detached: DETACH_CHILD_PROCESS,
+        stdio: ['ignore', 'pipe', 'pipe'],
+      });
+      soundCloudChildren.add(child);
+      child.once('close', () => soundCloudChildren.delete(child));
 
-    let stdout = '';
-    let stderr = '';
-    let settled = false;
-    let timedOut = false;
-    let outputTooLarge = false;
-    let forceKillTimer: NodeJS.Timeout | undefined;
+      let stdout = '';
+      let stderr = '';
+      let settled = false;
+      let timedOut = false;
+      let outputTooLarge = false;
+      let forceKillTimer: NodeJS.Timeout | undefined;
 
-    const settle = (fn: () => void) => {
-      if (settled) return;
-      settled = true;
-      clearTimeout(timeout);
-      fn();
-    };
+      const settle = (fn: () => void) => {
+        if (settled) return;
+        settled = true;
+        clearTimeout(timeout);
+        fn();
+      };
 
-    const stopChild = () => {
-      if (signalProcessTree(child, 'SIGTERM')) {
-        forceKillTimer = setTimeout(() => signalProcessTree(child, 'SIGKILL'), 3000);
-        forceKillTimer.unref();
-      }
-    };
+      const stopChild = () => {
+        if (signalProcessTree(child, 'SIGTERM')) {
+          forceKillTimer = setTimeout(() => signalProcessTree(child, 'SIGKILL'), 3000);
+          forceKillTimer.unref();
+        }
+      };
 
-    const timeout = setTimeout(() => {
-      timedOut = true;
-      stopChild();
-    }, timeoutMs);
-    timeout.unref();
-
-    child.stdout.setEncoding('utf8');
-    child.stderr.setEncoding('utf8');
-    child.stdout.on('data', (chunk: string) => {
-      if (outputTooLarge) return;
-      stdout += chunk;
-      if (Buffer.byteLength(stdout) > MAX_OUTPUT_BYTES) {
-        outputTooLarge = true;
+      const timeout = setTimeout(() => {
+        timedOut = true;
         stopChild();
-      }
-    });
+      }, timeoutMs);
+      timeout.unref();
 
-    child.stderr.on('data', (chunk: string) => {
-      stderr = (stderr + chunk).slice(-4000);
-    });
+      child.stdout.setEncoding('utf8');
+      child.stderr.setEncoding('utf8');
+      child.stdout.on('data', (chunk: string) => {
+        if (outputTooLarge) return;
+        stdout += chunk;
+        if (Buffer.byteLength(stdout) > MAX_OUTPUT_BYTES) {
+          outputTooLarge = true;
+          stopChild();
+        }
+      });
 
-    child.on('error', (err) => {
-      const message = timedOut
-        ? 'SoundCloud playlist lookup timed out'
-        : `failed to start yt-dlp: ${err.message}`;
-      settle(() => reject(new SoundCloudError(message)));
-    });
+      child.stderr.on('data', (chunk: string) => {
+        stderr = (stderr + chunk).slice(-4000);
+      });
 
-    child.on('close', (code) => {
-      if (forceKillTimer) clearTimeout(forceKillTimer);
-      if (settled) return;
-      if (timedOut) {
-        settle(() => reject(new SoundCloudError('SoundCloud playlist lookup timed out')));
-        return;
-      }
-      if (outputTooLarge) {
-        settle(() => reject(new SoundCloudError('SoundCloud playlist data is too large')));
-        return;
-      }
-      if (code !== 0) {
-        const message = extractYtDlpError(stderr) ?? `yt-dlp exited with code ${code}`;
+      child.on('error', (err) => {
+        const message = timedOut
+          ? 'SoundCloud playlist lookup timed out'
+          : `failed to start yt-dlp: ${err.message}`;
         settle(() => reject(new SoundCloudError(message)));
-        return;
-      }
-      try {
-        const result = parseSoundCloudOutput(stdout, url);
-        settle(() => resolve(result));
-      } catch (err) {
-        const error = err instanceof SoundCloudError
-          ? err
-          : new SoundCloudError((err as Error).message);
-        settle(() => reject(error));
-      }
+      });
+
+      child.on('close', (code) => {
+        if (forceKillTimer) clearTimeout(forceKillTimer);
+        if (settled) return;
+        if (timedOut) {
+          settle(() => reject(new SoundCloudError('SoundCloud playlist lookup timed out')));
+          return;
+        }
+        if (outputTooLarge) {
+          settle(() => reject(new SoundCloudError('SoundCloud playlist data is too large')));
+          return;
+        }
+        if (code !== 0) {
+          const message = extractYtDlpError(stderr) ?? `yt-dlp exited with code ${code}`;
+          settle(() => reject(new SoundCloudError(message)));
+          return;
+        }
+        try {
+          const result = parseSoundCloudOutput(stdout, url, limit);
+          settle(() => resolve(result));
+        } catch (err) {
+          const error = err instanceof SoundCloudError
+            ? err
+            : new SoundCloudError((err as Error).message);
+          settle(() => reject(error));
+        }
+      });
     });
-  });
+  } finally {
+    await auth.cleanup().catch(() => {});
+  }
 }

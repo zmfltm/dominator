@@ -1,8 +1,8 @@
-import { spawn } from 'node:child_process';
+import { spawn, type ChildProcess } from 'node:child_process';
 import { DETACH_CHILD_PROCESS, signalProcessTree } from './process';
 import { parseYouTubeStoryboards, type Storyboard } from './storyboard';
 import { isYouTubeUrl } from './validate';
-import { youtubeExtractorArgs } from './ytdlp';
+import { prepareSoundCloudAuthArgs, youtubeExtractorArgs } from './ytdlp';
 
 export const METADATA_TIMEOUT_MS = 15_000;
 export const MAX_RUNNING_METADATA = 7;
@@ -16,8 +16,23 @@ const MAX_METADATA_OUTPUT = 2 * 1024 * 1024;
 
 let runningMetadata = 0;
 const metadataWaiters: Array<() => void> = [];
+const metadataChildren = new Set<ChildProcess>();
 const metadataByUrl = new Map<string, Promise<VideoMetadata>>();
 const cachedMetadata = new Map<string, { value: VideoMetadata; expiresAt: number }>();
+
+export async function stopAllMetadata(timeoutMs = 3000): Promise<void> {
+  const exits = [...metadataChildren].map((child) => new Promise<void>((resolve) => {
+    child.once('close', () => resolve());
+    signalProcessTree(child, 'SIGTERM');
+    setTimeout(() => signalProcessTree(child, 'SIGKILL'), 1500).unref();
+  }));
+  let timer: NodeJS.Timeout | undefined;
+  const timeout = new Promise<void>((resolve) => {
+    timer = setTimeout(resolve, timeoutMs);
+  });
+  await Promise.race([Promise.all(exits), timeout]);
+  clearTimeout(timer);
+}
 
 export class MetadataError extends Error {
   constructor(message: string) {
@@ -167,7 +182,7 @@ function releaseMetadataSlot(): void {
 
 export function buildMetadataYtDlpArgs(
   url: string,
-  options: { fast?: boolean } = {},
+  options: { fast?: boolean; authArgs?: string[] } = {},
 ): string[] {
   const youtubeArgs = isYouTubeUrl(url)
     ? options.fast === false
@@ -176,6 +191,7 @@ export function buildMetadataYtDlpArgs(
     : [];
   return [
     '--ignore-config',
+    ...(options.authArgs ?? []),
     // Title, duration, thumbnail, and storyboards rarely need JS challenge
     // solving, so skipping the JS runtime cuts YouTube metadata latency nearly in half.
     ...youtubeArgs,
@@ -191,69 +207,76 @@ export function buildMetadataYtDlpArgs(
   ];
 }
 
-function runVideoMetadata(url: string, timeoutMs: number, fast: boolean): Promise<VideoMetadata> {
-  return new Promise((resolve, reject) => {
-    const child = spawn('yt-dlp', buildMetadataYtDlpArgs(url, { fast }), {
-      detached: DETACH_CHILD_PROCESS,
-      stdio: ['ignore', 'pipe', 'pipe'],
-    });
+async function runVideoMetadata(url: string, timeoutMs: number, fast: boolean): Promise<VideoMetadata> {
+  const auth = await prepareSoundCloudAuthArgs(url);
+  try {
+    return await new Promise<VideoMetadata>((resolve, reject) => {
+      const child = spawn('yt-dlp', buildMetadataYtDlpArgs(url, { fast, authArgs: auth.args }), {
+        detached: DETACH_CHILD_PROCESS,
+        stdio: ['ignore', 'pipe', 'pipe'],
+      });
+      metadataChildren.add(child);
+      child.once('close', () => metadataChildren.delete(child));
 
-    let stdout = '';
-    let stderr = '';
-    let settled = false;
-    let timedOut = false;
-    let forceKillTimer: NodeJS.Timeout | undefined;
+      let stdout = '';
+      let stderr = '';
+      let settled = false;
+      let timedOut = false;
+      let forceKillTimer: NodeJS.Timeout | undefined;
 
-    const settle = (fn: () => void) => {
-      if (settled) return;
-      settled = true;
-      clearTimeout(timeout);
-      fn();
-    };
+      const settle = (fn: () => void) => {
+        if (settled) return;
+        settled = true;
+        clearTimeout(timeout);
+        fn();
+      };
 
-    const timeout = setTimeout(() => {
-      timedOut = true;
-      if (signalProcessTree(child, 'SIGTERM')) {
-        forceKillTimer = setTimeout(() => signalProcessTree(child, 'SIGKILL'), 3000);
-        forceKillTimer.unref();
-      }
-    }, timeoutMs);
-    timeout.unref();
+      const timeout = setTimeout(() => {
+        timedOut = true;
+        if (signalProcessTree(child, 'SIGTERM')) {
+          forceKillTimer = setTimeout(() => signalProcessTree(child, 'SIGKILL'), 3000);
+          forceKillTimer.unref();
+        }
+      }, timeoutMs);
+      timeout.unref();
 
-    child.stdout.on('data', (chunk: Buffer) => {
-      stdout += chunk.toString();
-      if (stdout.length > MAX_METADATA_OUTPUT) stdout = stdout.slice(0, MAX_METADATA_OUTPUT);
-    });
+      child.stdout.on('data', (chunk: Buffer) => {
+        stdout += chunk.toString();
+        if (stdout.length > MAX_METADATA_OUTPUT) stdout = stdout.slice(0, MAX_METADATA_OUTPUT);
+      });
 
-    child.stderr.on('data', (chunk: Buffer) => {
-      stderr = (stderr + chunk.toString()).slice(-4000);
-    });
+      child.stderr.on('data', (chunk: Buffer) => {
+        stderr = (stderr + chunk.toString()).slice(-4000);
+      });
 
-    child.on('error', (err) => {
-      const message = timedOut
-        ? 'could not fetch title before timeout'
-        : `failed to start yt-dlp: ${err.message}`;
-      settle(() => reject(new MetadataError(message)));
-    });
-
-    child.on('close', (code) => {
-      if (forceKillTimer) clearTimeout(forceKillTimer);
-      if (settled) return;
-      if (timedOut) {
-        settle(() => reject(new MetadataError('could not fetch title before timeout')));
-        return;
-      }
-      if (code !== 0) {
-        const message = extractYtDlpError(stderr) ?? `yt-dlp exited with code ${code}`;
+      child.on('error', (err) => {
+        const message = timedOut
+          ? 'could not fetch title before timeout'
+          : `failed to start yt-dlp: ${err.message}`;
         settle(() => reject(new MetadataError(message)));
-        return;
-      }
-      const metadata = parseVideoMetadataOutput(stdout);
-      if (!metadata) {
-        settle(() => reject(new MetadataError('yt-dlp returned no title')));
-        return;
-      }
-      settle(() => resolve(metadata));
+      });
+
+      child.on('close', (code) => {
+        if (forceKillTimer) clearTimeout(forceKillTimer);
+        if (settled) return;
+        if (timedOut) {
+          settle(() => reject(new MetadataError('could not fetch title before timeout')));
+          return;
+        }
+        if (code !== 0) {
+          const message = extractYtDlpError(stderr) ?? `yt-dlp exited with code ${code}`;
+          settle(() => reject(new MetadataError(message)));
+          return;
+        }
+        const metadata = parseVideoMetadataOutput(stdout);
+        if (!metadata) {
+          settle(() => reject(new MetadataError('yt-dlp returned no title')));
+          return;
+        }
+        settle(() => resolve(metadata));
+      });
     });
-  });
+  } finally {
+    await auth.cleanup().catch(() => {});
+  }
 }

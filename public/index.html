@@ -147,11 +147,56 @@
     );
     box-shadow: 0 0 10px rgba(76, 205, 255, 0.28);
   }
+  .horizon-scan {
+    position: absolute;
+    left: 0;
+    right: 0;
+    bottom: 0;
+    height: 1.5px;
+    overflow: hidden;
+    pointer-events: none;
+    opacity: 0;
+    transition: opacity 150ms ease;
+  }
+  form.is-loading .horizon-scan { opacity: 1; }
+  .horizon-scan::after {
+    content: '';
+    display: block;
+    width: 34%;
+    height: 100%;
+    background: linear-gradient(90deg, transparent 0%, var(--accent) 50%, transparent 100%);
+    box-shadow: 0 0 12px var(--glow);
+    will-change: transform;
+  }
+  form.is-loading .horizon-scan::after {
+    animation: bar-scan 1.15s cubic-bezier(0.4, 0, 0.2, 1) infinite;
+  }
+  #soundcloudLimit {
+    flex: 0 0 54px;
+    width: 54px;
+    min-height: 28px;
+    align-self: center;
+    padding: 0 6px;
+    margin-right: 4px;
+    border: 1px solid var(--line);
+    color: var(--fg);
+    font-size: 12px;
+    font-variant-numeric: tabular-nums;
+    text-align: center;
+    -moz-appearance: textfield;
+  }
+  #soundcloudLimit::-webkit-outer-spin-button,
+  #soundcloudLimit::-webkit-inner-spin-button {
+    -webkit-appearance: none;
+    margin: 0;
+  }
+  #soundcloudLimit::placeholder { color: var(--dim); opacity: 0.7; }
+  #soundcloudLimit:focus { border-color: var(--line-strong); }
 
   input {
     flex: 1;
     min-width: 0;
-    padding: 0 8px;
+    padding: 0 12px 0 8px;
     background: none;
     border: 0;
     color: var(--fg);
@@ -159,6 +204,10 @@
     font-size: 14px;
     outline: none;
     touch-action: manipulation;
+  }
+  form.has-input #url {
+    -webkit-mask-image: linear-gradient(to right, #000 calc(100% - 24px), transparent);
+    mask-image: linear-gradient(to right, #000 calc(100% - 24px), transparent);
   }
 
   button {
@@ -169,7 +218,7 @@
     font: inherit;
     cursor: pointer;
     touch-action: manipulation;
-    transition: color 140ms ease, border-color 140ms ease, background-color 140ms ease, opacity 140ms ease;
+    transition: color 140ms ease, border-color 140ms ease, background-color 140ms ease, opacity 140ms ease, transform 140ms ease-out;
   }
   button:has(.control-icon) {
     display: inline-flex;
@@ -181,7 +230,7 @@
     cursor: not-allowed;
   }
   button:disabled .control-icon { opacity: 0.45; }
-  button:not(:disabled):active { background-color: var(--muted-surface); }
+  button:not(:disabled):active { background-color: var(--muted-surface); transform: scale(0.96); }
   button:focus-visible,
   input:focus-visible { outline: 1px solid var(--line-strong); outline-offset: 2px; }
   /* The horizon line supplies the URL field's focus indicator. */
@@ -195,23 +244,44 @@
   }
 
   form button {
-    min-width: 38px;
+    min-width: 34px;
     min-height: 44px;
-    padding: 0 10px;
+    padding: 0 7px;
     white-space: nowrap;
   }
   #add,
-  #clipInput { color: #9bb0c8; opacity: 0.92; }
-  #compress { color: #9bb0c8; opacity: 0.88; }
+  #clipInput,
+  #quality,
+  #compress { color: var(--dim); opacity: 0.8; }
+  #add .control-icon,
+  #clipInput .control-icon,
+  #quality .control-icon,
+  #compress .control-icon { width: 15px; height: 15px; }
   form:focus-within #compress,
-  form.has-input #compress { opacity: 0.96; }
+  form.has-input #add,
+  form.has-input #clipInput,
+  form.has-input #quality { color: #8da6c2; opacity: 0.88; }
   #clipInput.active,
+  #quality.active,
   #compress.active { color: var(--accent); opacity: 1; }
   #download {
+    position: relative;
     width: 48px;
     flex: 0 0 48px;
+    margin-left: 4px;
     border-left: 0;
     color: var(--dim);
+  }
+  form.has-input #download::before {
+    content: '';
+    position: absolute;
+    left: 0;
+    top: 50%;
+    width: 1px;
+    height: 16px;
+    transform: translateY(-50%);
+    background: rgba(76, 205, 255, 0.16);
+    pointer-events: none;
   }
   #download.ready {
     background: transparent;
@@ -221,6 +291,7 @@
   #download.ready .control-icon,
   .clip-toggle.active .control-icon,
   #clipInput.active .control-icon,
+  #quality.active .control-icon,
   #compress.active .control-icon {
     filter: drop-shadow(0 0 6px var(--glow));
   }
@@ -663,6 +734,35 @@
     transform-origin: left;
     transition: transform 0.25s linear;
   }
+  .bar.indeterminate div {
+    width: 34%;
+    background: linear-gradient(90deg, transparent 0%, var(--accent) 50%, transparent 100%);
+    transition: none;
+    will-change: transform;
+    animation: bar-scan 1.15s cubic-bezier(0.4, 0, 0.2, 1) infinite;
+  }
+  .job.is-loading .site-icon {
+    color: var(--accent);
+    will-change: opacity;
+    animation: loading-pulse 1.2s ease-in-out infinite;
+  }
+  .job.title-loading .job-url {
+    color: var(--dim);
+    will-change: opacity;
+    animation: title-loading-pulse 1.2s ease-in-out infinite;
+  }
+  @keyframes bar-scan {
+    0% { transform: translateX(-110%); }
+    100% { transform: translateX(310%); }
+  }
+  @keyframes loading-pulse {
+    0%, 100% { opacity: 0.42; }
+    50% { opacity: 1; }
+  }
+  @keyframes title-loading-pulse {
+    0%, 100% { opacity: 0.6; }
+    50% { opacity: 0.92; }
+  }
   .job-state {
     color: var(--dim);
     font-size: 11px;
@@ -693,7 +793,8 @@
       opacity: 1;
       background: transparent;
     }
-    #clipInput.active:not(:disabled):hover { color: var(--accent); }
+    #clipInput.active:not(:disabled):hover,
+    #quality.active:not(:disabled):hover { color: var(--accent); }
     #download.ready:hover {
       background: transparent;
       color: #8ae2ff;
@@ -737,9 +838,14 @@
     .brand::before { width: 180px; height: 180px; }
     .logo { width: 92px; }
     form.has-input { flex-wrap: wrap; }
-    form.has-input input {
+    form.has-input #url {
       flex-basis: 100%;
       min-height: 44px;
+    }
+    form.has-input #soundcloudLimit {
+      flex: 0 0 64px;
+      min-height: 44px;
+      font-size: 16px;
     }
     form.has-input button { flex: 1; padding-inline: 10px; }
     .job-top { flex-direction: column; gap: 8px; }
@@ -759,6 +865,8 @@
   }
   @media (prefers-reduced-motion: reduce) {
     *, *::before, *::after { transition: none !important; animation: none !important; }
+    .bar.indeterminate div { width: 100%; transform: none; opacity: 0.35; }
+    form.is-loading .horizon-scan::after { width: 100%; transform: none; opacity: 0.45; }
   }
 </style>
 </head>
@@ -771,10 +879,13 @@
     <button id="clearText" type="button" title="clear text" aria-label="clear text" hidden disabled data-icon="close"></button>
     <form id="form">
       <input id="url" type="text" aria-label="media URL" autofocus spellcheck="false">
+      <input id="soundcloudLimit" type="number" min="1" max="500" step="1" inputmode="numeric" placeholder="max" title="max SoundCloud tracks (1-500, blank for all)" aria-label="max SoundCloud tracks" hidden disabled>
       <button id="add" type="button" hidden disabled aria-label="add to queue" data-icon="add"></button>
       <button id="clipInput" type="button" hidden disabled aria-label="edit clip" aria-expanded="false" aria-controls="inputClipPanel" data-icon="clip"></button>
+      <button id="quality" type="button" hidden disabled title="original quality (up to 4K)" aria-label="original quality, up to 4K" aria-pressed="false" data-icon="quality"></button>
       <button id="compress" type="button" title="compress file" aria-label="compress file" aria-expanded="false" aria-controls="compressPanel" data-icon="compress"></button>
       <button id="download" type="submit" aria-label="download" disabled data-icon="download"></button>
+      <span class="horizon-scan" aria-hidden="true"></span>
     </form>
     <input id="compressFile" type="file" accept="video/*,audio/*" multiple hidden tabindex="-1" aria-hidden="true">
     <div id="compressPanel" class="compress-panel" hidden>
@@ -837,6 +948,7 @@
   const form = document.getElementById('form');
   const inputWrap = document.querySelector('.input-wrap');
   const urlInput = document.getElementById('url');
+  const soundcloudLimitInput = document.getElementById('soundcloudLimit');
   const addButton = document.getElementById('add');
   const clipInputButton = document.getElementById('clipInput');
   const inputClipPanel = document.getElementById('inputClipPanel');
@@ -849,6 +961,7 @@
   const inputClipPreviewPanel = document.getElementById('inputClipPreviewPanel');
   const clearTextButton = document.getElementById('clearText');
   const downloadButton = document.getElementById('download');
+  const qualityButton = document.getElementById('quality');
   const compressButton = document.getElementById('compress');
   const compressFileInput = document.getElementById('compressFile');
   const compressPanel = document.getElementById('compressPanel');
@@ -864,6 +977,7 @@
     minus: 'M4 10h12',
     download: 'M10 3v9 M6 8l4 4 4-4 M4 13v4h12v-4',
     compress: 'M3 3l5 5 M4 8h4V4 M17 17l-5-5 M16 12h-4v4',
+    quality: 'M3 5v6h5 M7 5v10 M11 5v10 M17 5l-6 5 6 5',
     clip: 'M3 3h4v4H3z M3 13h4v4H3z M7 7l10 10 M7 13 17 3',
     reset: 'M4 8V4 M4 8h4 M4 8l4-4h5l4 4v5l-4 4H7l-3-3',
     play: 'M6 3l10 7-10 7z',
@@ -899,6 +1013,11 @@
   let inputResolveToken = 0;
   let inputClipOpen = false;
   let compressOpen = false;
+  const QUALITY_STORAGE_KEY = 'dominator.originalQuality';
+  let originalQuality = false;
+  try {
+    originalQuality = localStorage.getItem(QUALITY_STORAGE_KEY) === '1';
+  } catch {}
   const compressOptions = {
     quality: 'same',
     resolution: 'original',
@@ -922,6 +1041,9 @@
   let inputClipPreviewTimer = null;
   let inputClipPreviewReplayTimer = null;
   let lastBackspaceAt = 0;
+  let inputClipUserSet = false;
+  let inputClipVideoKey = '';
+  let inputClipPreviewRegenUsed = false;
   let clipDragActive = false;
   let renderQueued = false;
   let renderFrame = 0;
@@ -949,6 +1071,19 @@
       btn.setAttribute('aria-pressed', String(selected));
     });
     syncFloatingPanelHeight();
+  }
+
+  function videoFormat() {
+    return originalQuality ? 'original' : 'mp4';
+  }
+
+  function isVideoDownload(item) {
+    return item.kind === 'download' && (item.format === 'mp4' || item.format === 'original');
+  }
+
+  function updateQualityButton() {
+    qualityButton.classList.toggle('active', originalQuality);
+    qualityButton.setAttribute('aria-pressed', String(originalQuality));
   }
 
   function setStatus(text, isError = false) {
@@ -987,6 +1122,7 @@
     inputClipPreviewLoading = false;
     inputClipMetadataUrl = '';
     inputClipPreviewUrl = '';
+    inputClipPreviewRegenUsed = false;
     inputClipMetadataToken += 1;
     inputClipPreviewToken += 1;
     if (inputClipMetadataTimer) clearTimeout(inputClipMetadataTimer);
@@ -1001,6 +1137,8 @@
     inputClipStart.value = '';
     inputClipEnd.value = '';
     inputClipOpen = false;
+    inputClipUserSet = false;
+    inputClipVideoKey = '';
     resetInputClipSources();
   }
 
@@ -1173,6 +1311,34 @@
     return true;
   }
 
+  // Identity of a video ignoring link time params, so a changed t= on the same
+  // video does not count as a new video.
+  function videoKeyFromUrl(url) {
+    try {
+      const parsed = new URL(url);
+      for (const name of ['t', 'start', 'end', 'time_continue']) parsed.searchParams.delete(name);
+      parsed.hash = '';
+      return parsed.href;
+    } catch {
+      return url;
+    }
+  }
+
+  function resetInputClipIfVideoChanged() {
+    const key = videoKeyFromUrl(firstInputUrl());
+    if (key === inputClipVideoKey) return;
+    const hadVideo = inputClipVideoKey !== '';
+    inputClipVideoKey = key;
+    if (!hadVideo) return;
+    inputClipUserSet = false;
+    if (!hasInputClipText()) return;
+    inputClipStart.value = '';
+    inputClipEnd.value = '';
+    inputClipOpen = false;
+    inputClipPreviewOpen = false;
+    inputClipPreviewAutoPlay = false;
+  }
+
   function populateInputClipFromUrl() {
     if (hasInputClipText()) return;
     applyClipRangeToInput(clipRangeFromUrl(firstInputUrl()));
@@ -1247,24 +1413,50 @@
   function updateControls() {
     const inputUrls = urlInput.value.trim().split(/\s+/).filter(Boolean);
     const hasInput = inputUrls.length > 0;
+    const hasSoundCloud = inputUrls.some((url) => sourceForUrl(url) === 'soundcloud');
+    const hasVideoInput = inputUrls.some((url) => !['soundcloud', 'discord'].includes(sourceForUrl(url)));
     const canClipInput = hasInput && !inputUrls.some((url) => ['soundcloud', 'discord'].includes(sourceForUrl(url)));
+    const hasQueuedVideo = items.some(
+      (item) => isVideoDownload(item) && ['queued', 'canceled', 'invalid', 'failed'].includes(item.status),
+    );
+    const showQuality = hasVideoInput || hasQueuedVideo;
     const hasQueuedOrCanceled = queuedCount() > 0 || restartableCount() > 0;
     const active = activeCount();
 
     toggleButton(addButton, hasInput);
     toggleButton(clipInputButton, canClipInput);
+    toggleButton(qualityButton, showQuality);
+    toggleButton(compressButton, !hasInput);
+    toggleButton(soundcloudLimitInput, hasSoundCloud);
     toggleButton(clearTextButton, hasInput);
     toggleButton(cancelButton, active > 0);
     toggleButton(clearButton, items.length > 0);
     form.classList.toggle('has-input', hasInput);
+    form.classList.toggle('is-loading', inputResolving);
     form.setAttribute('aria-busy', inputResolving ? 'true' : 'false');
 
+    if (hasInput && compressOpen) {
+      compressOpen = false;
+      updateCompressMenu();
+    }
+    if (!hasSoundCloud) soundcloudLimitInput.value = '';
     if (!canClipInput) resetInputClip();
     updateInputClipControls(canClipInput);
 
     addButton.disabled = !hasInput || inputResolving;
+    qualityButton.disabled = !showQuality || inputResolving;
+    soundcloudLimitInput.disabled = !hasSoundCloud || inputResolving;
     downloadButton.disabled = inputResolving || (!hasInput && !hasQueuedOrCanceled);
     downloadButton.classList.toggle('ready', !downloadButton.disabled);
+  }
+
+  function isIndeterminateLoading(item) {
+    if (item.status === 'queued') return Boolean(item.titleLoading);
+    if (item.status === 'starting' || item.status === 'processing' || item.status === 'saving') return true;
+    if (['uploading', 'downloading', 'compressing'].includes(item.status)) {
+      return item.percent === null || item.percent === undefined;
+    }
+    return false;
   }
 
   function progressScale(item) {
@@ -1380,6 +1572,8 @@
 
   function statusText(item) {
     const clip = Boolean(item.activeClip);
+    if (item.status === 'failed' || item.status === 'invalid') return item.error || item.status;
+    if (item.reconnecting && isActive(item)) return 'reconnecting';
     if (item.status === 'downloading' && typeof item.percent === 'number') {
       const downloaded = formatBytes(item.downloadedBytes);
       const total = formatBytes(item.totalBytes);
@@ -1399,7 +1593,6 @@
     if (['uploading', 'compressing'].includes(item.status) && typeof item.percent === 'number') {
       return item.status + ' ' + Math.floor(item.percent) + '%';
     }
-    if (item.status === 'failed' || item.status === 'invalid') return item.error || item.status;
     if (!clip) return item.status;
     if (item.status === 'starting') return 'starting clip';
     if (item.status === 'downloading') return 'downloading clip';
@@ -1422,8 +1615,11 @@
 
   function paintClipTag(tag, item) {
     const clip = rowClip(item);
-    tag.hidden = !clip;
-    tag.textContent = clip ? clipLabel(clip) : '';
+    const parts = [];
+    if (item.kind === 'download' && item.format === 'original') parts.push('original quality');
+    if (clip) parts.push(clipLabel(clip));
+    tag.hidden = parts.length === 0;
+    tag.textContent = parts.join(' · ');
   }
 
   // Clip edits skip full renders to keep typing and dragging smooth.
@@ -1446,7 +1642,7 @@
 
   function downloadOneLabel(item) {
     if (item.kind === 'compress') return 'compress this file';
-    return item.format !== 'mp4' ? 'download this track' : 'download this video';
+    return isVideoDownload(item) ? 'download this video' : 'download this track';
   }
 
   function canStartSingleDownload(item, active) {
@@ -2000,7 +2196,7 @@
     parent.replaceChildren();
   }
 
-  function appendClipPreview(parent, source, clip, loading, autoPlay = false) {
+  function appendClipPreview(parent, source, clip, loading, autoPlay = false, hooks = {}) {
     if (!clip.ok || !clip.clip) {
       const note = document.createElement('p');
       note.className = 'clip-preview-note';
@@ -2045,7 +2241,11 @@
       }
     }
 
+    video.addEventListener('error', () => {
+      if (video.isConnected && video.getAttribute('src') && hooks.onExpired) hooks.onExpired();
+    });
     video.addEventListener('loadedmetadata', () => {
+      if (hooks.onLoaded) hooks.onLoaded();
       seekToStart();
       if (shouldPlay) playWhenReady();
     });
@@ -2130,6 +2330,7 @@
       getEndText: () => inputClipEnd.value,
       viewState: inputClipView,
       onChange: (start, end) => {
+        inputClipUserSet = true;
         inputClipStart.value = start;
         inputClipEnd.value = end;
         setStatus('');
@@ -2167,6 +2368,7 @@
       clip,
       inputClipPreviewLoading,
       inputClipPreviewAutoPlay,
+      { onExpired: expireInputPreview, onLoaded: () => { inputClipPreviewRegenUsed = false; } },
     );
     if (played) inputClipPreviewAutoPlay = false;
   }
@@ -2200,6 +2402,7 @@
         clip,
         item.previewLoading,
         shouldAutoPlay,
+        { onExpired: () => expireRowPreview(item), onLoaded: () => { item.previewRegenUsed = false; } },
       );
       if (played) item.clipPreviewAutoPlay = false;
     }
@@ -2316,6 +2519,7 @@
       }
       item.clipPreviewOpen = !item.clipPreviewOpen;
       item.clipPreviewAutoPlay = item.clipPreviewOpen;
+      item.previewRegenUsed = false;
       if (item.clipPreviewOpen && !item.previewSource) {
         item.previewRequested = true;
         void loadPreview(item);
@@ -2405,13 +2609,18 @@
   // place instead of rebuilding every row.
   function patchProgress(item) {
     const row = rowElements.get(item.localId);
-    const fill = row?.querySelector('.bar > div');
+    const bar = row?.querySelector('.bar');
+    const fill = bar?.querySelector('div');
     const state = row?.querySelector('.job-state');
-    if (!fill || !state || renderFrame || renderQueued) {
+    if (!row || !bar || !fill || !state || renderFrame || renderQueued) {
       scheduleRender();
       return;
     }
-    fill.style.transform = 'scaleX(' + progressScale(item) + ')';
+    const indeterminate = isIndeterminateLoading(item);
+    row.classList.toggle('is-loading', indeterminate);
+    row.classList.toggle('title-loading', Boolean(item.titleLoading));
+    bar.classList.toggle('indeterminate', indeterminate);
+    fill.style.transform = indeterminate ? '' : 'scaleX(' + progressScale(item) + ')';
     state.textContent = statusText(item);
   }
 
@@ -2435,9 +2644,12 @@
     const nodes = items.map((item) => {
       const row = document.createElement('section');
       rowElements.set(item.localId, row);
+      const indeterminate = isIndeterminateLoading(item);
       row.className = 'job';
       row.dataset.localId = String(item.localId);
       row.classList.toggle('complete', item.status === 'complete');
+      row.classList.toggle('is-loading', indeterminate);
+      row.classList.toggle('title-loading', Boolean(item.titleLoading));
 
       const top = document.createElement('div');
       top.className = 'job-top';
@@ -2515,7 +2727,12 @@
         row.append(renderClipPanel(item, reusableVideos.get(String(item.localId)) || null));
       }
 
-      if (item.status !== 'queued' && item.status !== 'complete') {
+      if (item.status === 'queued' && item.titleLoading) {
+        const bar = document.createElement('div');
+        bar.className = 'bar indeterminate';
+        bar.append(document.createElement('div'));
+        row.append(bar);
+      } else if (item.status !== 'queued' && item.status !== 'complete') {
         const state = document.createElement('p');
         state.className = 'job-state';
         state.classList.toggle('error', item.status === 'failed' || item.status === 'invalid');
@@ -2526,8 +2743,9 @@
         } else {
           const bar = document.createElement('div');
           bar.className = 'bar';
+          bar.classList.toggle('indeterminate', indeterminate);
           const fill = document.createElement('div');
-          fill.style.transform = 'scaleX(' + progressScale(item) + ')';
+          if (!indeterminate) fill.style.transform = 'scaleX(' + progressScale(item) + ')';
           bar.append(fill);
           row.append(bar, state);
         }
@@ -2573,6 +2791,7 @@
       previewSource: null,
       previewLoading: false,
       previewRequested: false,
+      previewRegenUsed: false,
       clipPreviewOpen: false,
       clipPreviewAutoPlay: false,
       clipPreviewReplayTimer: null,
@@ -2593,6 +2812,8 @@
       activeClip: null,
       clipMode: null,
       attempt: 0,
+      reconnecting: false,
+      reconnectTimer: null,
       source: null,
       metadataPromise: null,
     };
@@ -2687,6 +2908,28 @@
     if (data.status === 'done' && data.spriteUrl) return data;
     if (!data.previewId) throw new Error('preview failed');
     return pollPreview(data.previewId, isCurrent);
+  }
+
+  // The server drops previews after an hour. When the stored source stops
+  // loading, forget it and request a fresh one, once per user action.
+  function expireRowPreview(item) {
+    if (!items.includes(item) || item.previewRegenUsed || item.previewLoading) return;
+    item.previewRegenUsed = true;
+    item.previewSource = null;
+    item.previewStoryboard = null;
+    item.previewRequested = true;
+    item.clipPreviewAutoPlay = item.clipPreviewOpen;
+    void loadPreview(item);
+  }
+
+  function expireInputPreview() {
+    if (inputClipPreviewRegenUsed || inputClipPreviewLoading) return;
+    inputClipPreviewRegenUsed = true;
+    inputClipPreviewSource = null;
+    inputClipPreviewStoryboard = null;
+    inputClipPreviewUrl = '';
+    inputClipPreviewAutoPlay = inputClipPreviewOpen;
+    void loadInputClipPreview();
   }
 
   async function loadPreview(item) {
@@ -2821,9 +3064,19 @@
     if (inputResolving) return null;
     const urls = urlInput.value.trim().split(/\s+/).filter(Boolean);
     if (urls.length === 0) return [];
-    const applySharedClip = inputClipOpen || urls.length === 1;
+    const applySharedClip = inputClipUserSet || urls.length === 1;
     const clipStart = applySharedClip ? inputClipStart.value.trim() : '';
     const clipEnd = applySharedClip ? inputClipEnd.value.trim() : '';
+    const limitText = soundcloudLimitInput.value.trim();
+    let soundcloudLimit = undefined;
+    if (limitText && urls.some((url) => sourceForUrl(url) === 'soundcloud')) {
+      const parsedLimit = Number(limitText);
+      if (!Number.isSafeInteger(parsedLimit) || parsedLimit < 1 || parsedLimit > 500) {
+        setStatus('max tracks must be a whole number from 1 to 500', true);
+        return null;
+      }
+      soundcloudLimit = parsedLimit;
+    }
     const queued = [];
     const failedUrls = [];
     const resolveToken = inputResolveToken + 1;
@@ -2831,6 +3084,7 @@
     let lastError = null;
 
     urlInput.value = '';
+    soundcloudLimitInput.value = '';
     resetInputClip();
     inputResolving = urls.some((url) => sourceForUrl(url) === 'soundcloud');
     if (inputResolving) setStatus('loading SoundCloud tracks');
@@ -2839,7 +3093,7 @@
     try {
       for (const url of urls) {
         if (sourceForUrl(url) !== 'soundcloud') {
-          const format = sourceForUrl(url) === 'discord' ? 'mp3' : 'mp4';
+          const format = sourceForUrl(url) === 'discord' ? 'mp3' : videoFormat();
           queued.push(queueItem({
             url,
             format,
@@ -2852,10 +3106,11 @@
         }
 
         try {
+          const payload = soundcloudLimit !== undefined ? { url, limit: soundcloudLimit } : { url };
           const response = await fetch('/api/soundcloud', {
             method: 'POST',
             headers: { 'content-type': 'application/json' },
-            body: JSON.stringify({ url }),
+            body: JSON.stringify(payload),
           });
           let data = {};
           try {
@@ -2893,6 +3148,9 @@
         if (failedUrls.length > 0) {
           const currentInput = urlInput.value.trim();
           urlInput.value = [...failedUrls, currentInput].filter(Boolean).join(' ');
+          if (soundcloudLimit !== undefined && !soundcloudLimitInput.value.trim()) {
+            soundcloudLimitInput.value = String(soundcloudLimit);
+          }
         }
         setStatus(lastError || '', Boolean(lastError));
         render();
@@ -2911,7 +3169,16 @@
     link.remove();
   }
 
+  function clearReconnectTimer(item) {
+    if (item.reconnectTimer) {
+      clearTimeout(item.reconnectTimer);
+      item.reconnectTimer = null;
+    }
+    item.reconnecting = false;
+  }
+
   function finishItem(item, status, message = null) {
+    clearReconnectTimer(item);
     if (item.source) item.source.close();
     item.source = null;
     item.status = status;
@@ -3070,6 +3337,8 @@
     followJob(item);
   }
 
+  const RECONNECT_LIMIT_MS = 60_000;
+
   function followJob(item) {
     const source = new EventSource('/api/jobs/' + item.jobId + '/events');
     item.source = source;
@@ -3115,6 +3384,7 @@
     source.addEventListener('done', () => {
       source.close();
       if (!isLive()) return;
+      clearReconnect();
       item.source = null;
       item.status = 'saving';
       render();
@@ -3132,13 +3402,41 @@
       if (isLive()) finishItem(item, 'canceled');
     });
 
+    // EventSource reconnects on its own and the server replays state on each
+    // connect. Give up only when the job is gone (CLOSED) or the stream has
+    // been down for RECONNECT_LIMIT_MS.
+    const clearReconnect = () => {
+      const wasReconnecting = item.reconnecting;
+      clearReconnectTimer(item);
+      if (wasReconnecting) scheduleRender();
+    };
+    const failLost = () => {
+      if (!isLive() || !isActive(item)) return;
+      finishItem(item, 'failed', 'lost connection to server');
+    };
+
+    source.onopen = () => {
+      if (isLive()) clearReconnect();
+    };
+
     source.onerror = () => {
-      if (isLive() && isActive(item)) finishItem(item, 'failed', 'lost connection to server');
+      if (!isLive() || !isActive(item)) return;
+      if (source.readyState === EventSource.CLOSED) {
+        failLost();
+        return;
+      }
+      if (!item.reconnectTimer) {
+        item.reconnecting = true;
+        item.reconnectTimer = setTimeout(failLost, RECONNECT_LIMIT_MS);
+        scheduleRender();
+      }
     };
   }
 
   function resetForQueue(item) {
+    clearReconnectTimer(item);
     item.status = 'queued';
+    if (isVideoDownload(item)) item.format = videoFormat();
     item.percent = null;
     item.downloadedBytes = null;
     item.totalBytes = null;
@@ -3190,6 +3488,7 @@
   }
 
   function stopConnections(item) {
+    clearReconnectTimer(item);
     if (item.source) item.source.close();
     if (item.upload) item.upload.abort();
   }
@@ -3259,6 +3558,20 @@
     for (const item of queued) startSingleItem(item);
   }
 
+  qualityButton.addEventListener('click', () => {
+    originalQuality = !originalQuality;
+    try {
+      localStorage.setItem(QUALITY_STORAGE_KEY, originalQuality ? '1' : '0');
+    } catch {}
+    for (const item of items) {
+      if (isVideoDownload(item) && ['queued', 'canceled', 'invalid', 'failed'].includes(item.status)) {
+        item.format = videoFormat();
+      }
+    }
+    updateQualityButton();
+    render();
+  });
+
   compressButton.addEventListener('click', () => {
     compressOpen = !compressOpen;
     if (compressOpen && inputClipOpen) {
@@ -3304,6 +3617,7 @@
 
   clipInputButton.addEventListener('click', () => {
     inputClipOpen = !inputClipOpen;
+    if (inputClipOpen) inputClipUserSet = true;
     if (inputClipOpen && compressOpen) {
       compressOpen = false;
       updateCompressMenu();
@@ -3318,6 +3632,7 @@
   });
 
   inputClipStart.addEventListener('input', () => {
+    inputClipUserSet = true;
     resetClipView(inputClipView);
     inputClipView.focus = 'start';
     setStatus('');
@@ -3325,6 +3640,7 @@
     updateControls();
   });
   inputClipEnd.addEventListener('input', () => {
+    inputClipUserSet = true;
     resetClipView(inputClipView);
     inputClipView.focus = 'end';
     setStatus('');
@@ -3344,6 +3660,7 @@
     }
     inputClipPreviewOpen = !inputClipPreviewOpen;
     inputClipPreviewAutoPlay = inputClipPreviewOpen;
+    inputClipPreviewRegenUsed = false;
     updateControls();
     if (inputClipPreviewOpen && !inputClipPreviewSource) {
       void loadInputClipPreview();
@@ -3368,6 +3685,7 @@
   inputClipClear.addEventListener('click', () => {
     inputClipStart.value = '';
     inputClipEnd.value = '';
+    inputClipUserSet = false;
     inputClipPreviewOpen = false;
     inputClipPreviewAutoPlay = false;
     resetClipView(inputClipView);
@@ -3410,6 +3728,7 @@
   }
 
   urlInput.addEventListener('keydown', (event) => {
+    if (event.key !== 'Backspace') lastBackspaceAt = 0;
     if (event.key === 'Backspace' && urlInput.value.length > 0) {
       const now = Date.now();
       if (event.repeat || now - lastBackspaceAt < DOUBLE_BACKSPACE_MS) {
@@ -3446,6 +3765,7 @@
       updateCompressMenu();
     }
     resetInputMetadataIfUrlChanged();
+    resetInputClipIfVideoChanged();
     populateInputClipFromUrl();
     updateControls();
     if (inputClipOpen) {
@@ -3453,6 +3773,7 @@
       scheduleInputClipPreview();
     }
   });
+  updateQualityButton();
   render();
 </script>
 </body>
