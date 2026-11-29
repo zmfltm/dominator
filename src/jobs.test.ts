@@ -233,6 +233,7 @@ describe('clip args', () => {
     expect(args[args.indexOf('--cookies') + 1]).toBe(
       '/tmp/dominator-test/.dominator-soundcloud-cookies.txt',
     );
+    expect(args[args.indexOf('--playlist-end') + 1]).toBe('1');
     expect(args.slice(-2)).toEqual(['--', url]);
   });
 

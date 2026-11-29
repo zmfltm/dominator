@@ -284,6 +284,8 @@ export function buildYtDlpArgs(
     ...(isYouTubeUrl(request.url) ? YOUTUBE_DOWNLOAD_ARGS : []),
     ...(isSoundCloudUrl(request.url) ? ['--embed-thumbnail'] : []),
     '--no-playlist',
+    '--playlist-end',
+    '1',
     '--no-simulate',
     '--print',
     `before_dl:${TITLE_PRINT_PREFIX}%(title)j`,
@@ -620,7 +622,9 @@ function spawnDownload(
       void auth.cleanup().catch(() => {});
       return;
     }
-    if (code !== 0) {
+    const recoverableThumbError =
+      code !== 0 && isSoundCloudUrl(request.url) && isUnsupportedThumbnailEmbedError(stderr);
+    if (code !== 0 && !recoverableThumbError) {
       if (fastYouTube && isYouTubeUrl(request.url)) {
         // Drop partial streams from the failed attempt so findDownloadedFile
         // cannot pick a leftover video-only .fNNN file.
@@ -633,28 +637,8 @@ function spawnDownload(
         return;
       }
       await auth.cleanup().catch(() => {});
-      // yt-dlp fails EmbedThumbnailPP on original WAV/AIFF files after the audio
-      // itself is already written to disk. Keep the downloaded audio file instead
-      // of failing the job or re-downloading it.
-      const recovered = isSoundCloudUrl(request.url) && isUnsupportedThumbnailEmbedError(stderr)
-        ? await findDownloadedFile(job.dir)
-        : undefined;
-      if (!recovered) {
-        if (job.status !== 'running') return;
-        failJob(job, extractError(stderr) ?? `yt-dlp exited with code ${code}`);
-        return;
-      }
-      try {
-        if (job.status !== 'running') return;
-        job.filePath = recovered;
-        job.status = 'done';
-        job.completedAt = Date.now();
-        clearTimeout(job.deadline);
-        job.events.emit('done');
-      } catch (err) {
-        if (job.status !== 'running') return;
-        failJob(job, `could not prepare output: ${(err as Error).message}`);
-      }
+      if (job.status !== 'running') return;
+      failJob(job, extractError(stderr) ?? `yt-dlp exited with code ${code}`);
       return;
     }
     await auth.cleanup().catch(() => {});
@@ -662,7 +646,12 @@ function spawnDownload(
       const filePath = await findDownloadedFile(job.dir);
       if (job.status !== 'running') return;
       if (!filePath) {
-        failJob(job, 'yt-dlp finished but produced no file');
+        failJob(
+          job,
+          recoverableThumbError
+            ? (extractError(stderr) ?? `yt-dlp exited with code ${code}`)
+            : 'yt-dlp finished but produced no file',
+        );
         return;
       }
       job.filePath = request.clip && !useSections

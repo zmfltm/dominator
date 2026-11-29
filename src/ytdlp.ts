@@ -1,4 +1,4 @@
-import { mkdtemp, rm, writeFile } from 'node:fs/promises';
+import { mkdtemp, readFile, rm, writeFile } from 'node:fs/promises';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { isSoundCloudUrl, isYouTubeUrl } from './validate';
@@ -62,21 +62,21 @@ export async function prepareSoundCloudAuthArgs(
   const config = parseSoundCloudAuth(options.env);
   if (!config) return NOOP_AUTH;
 
-  if (config.kind === 'cookies_file') {
-    return { args: ['--cookies', config.path], cleanup: NOOP_AUTH.cleanup };
-  }
   if (config.kind === 'cookies_from_browser') {
     return { args: ['--cookies-from-browser', config.browser], cleanup: NOOP_AUTH.cleanup };
   }
+
+  // yt-dlp rewrites its --cookies file on exit, so give each invocation its own
+  // writable copy instead of mutating a shared or read-only cookies file.
+  const cookieContents = config.kind === 'oauth'
+    ? formatSoundCloudCookieFile(config.token)
+    : await readFile(config.path);
 
   let ownDir: string | undefined;
   const targetDir = options.dir ?? (ownDir = await mkdtemp(join(tmpdir(), 'dominator-')));
   const cookiePath = join(targetDir, SOUNDCLOUD_COOKIE_FILENAME);
   try {
-    await writeFile(cookiePath, formatSoundCloudCookieFile(config.token), {
-      encoding: 'utf8',
-      mode: 0o600,
-    });
+    await writeFile(cookiePath, cookieContents, { mode: 0o600 });
   } catch (err) {
     if (ownDir) await rm(ownDir, { recursive: true, force: true }).catch(() => {});
     throw err;

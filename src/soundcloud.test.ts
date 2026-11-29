@@ -1,6 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import {
   buildSoundCloudYtDlpArgs,
+  MAX_SOUNDCLOUD_FETCH_ENTRIES,
   MAX_SOUNDCLOUD_TRACKS,
   parseSoundCloudLimit,
   parseSoundCloudOutput,
@@ -62,22 +63,53 @@ describe('parseSoundCloudOutput', () => {
     )).toThrow(`SoundCloud playlists are limited to ${MAX_SOUNDCLOUD_TRACKS} tracks`);
   });
 
-  it('truncates to an explicit limit and ignores null entries', () => {
+  it('rejects unbounded feeds that hit the fetch cap after skipping a nested playlist', () => {
+    const entries = [
+      { _type: 'playlist', url: 'https://soundcloud.com/artist/sets/mix', title: 'Mix' },
+      ...Array.from({ length: MAX_SOUNDCLOUD_TRACKS }, (_, index) => ({
+        url: `https://soundcloud.com/artist/track-${index}`,
+      })),
+    ];
+
+    expect(() => parseSoundCloudOutput(
+      JSON.stringify({ entries }),
+      'https://soundcloud.com/user/likes',
+    )).toThrow(`SoundCloud playlists are limited to ${MAX_SOUNDCLOUD_TRACKS} tracks`);
+  });
+
+  it('distinguishes hitting the fetch cap with only playlists from an empty feed', () => {
+    const entries = Array.from({ length: MAX_SOUNDCLOUD_FETCH_ENTRIES }, (_, index) => ({
+      _type: 'playlist',
+      url: `https://soundcloud.com/artist/sets/set-${index}`,
+    }));
+
+    expect(() => parseSoundCloudOutput(
+      JSON.stringify({ entries }),
+      'https://soundcloud.com/user/likes',
+      1,
+    )).toThrow(`no individual tracks found in the first ${MAX_SOUNDCLOUD_FETCH_ENTRIES} SoundCloud items`);
+  });
+
+  it('skips many preceding playlists before applying an explicit limit', () => {
     const output = JSON.stringify({
       title: 'user (Likes)',
       entries: [
         null,
+        { url: 'https://soundcloud.com/artist/sets/flat-liked-set', title: 'Flat Set' },
+        ...Array.from({ length: 24 }, (_, index) => ({
+          _type: 'playlist',
+          url: `https://soundcloud.com/artist/sets/mix-${index}`,
+          title: `Mix ${index}`,
+        })),
         { url: 'https://soundcloud.com/artist/first', title: 'First' },
         { url: 'https://soundcloud.com/artist/second', title: 'Second' },
-        { url: 'https://soundcloud.com/artist/third', title: 'Third' },
       ],
     });
 
-    expect(parseSoundCloudOutput(output, 'https://soundcloud.com/user/likes', 2)).toEqual({
+    expect(parseSoundCloudOutput(output, 'https://soundcloud.com/user/likes', 1)).toEqual({
       title: 'user (Likes)',
       tracks: [
         { url: 'https://soundcloud.com/artist/first', title: 'First' },
-        { url: 'https://soundcloud.com/artist/second', title: 'Second' },
       ],
     });
   });
@@ -107,19 +139,18 @@ describe('buildSoundCloudYtDlpArgs', () => {
     expect(args).toContain('--ignore-config');
     expect(args).toContain('--flat-playlist');
     expect(args).toContain('--dump-single-json');
-    expect(args).toContain(String(MAX_SOUNDCLOUD_TRACKS + 1));
+    expect(args).toContain(String(MAX_SOUNDCLOUD_FETCH_ENTRIES));
     expect(args.at(-2)).toBe('--');
     expect(args.at(-1)).toBe(url);
   });
 
-  it('uses an explicit limit and optional auth args when provided', () => {
+  it('includes optional auth args before the URL separator', () => {
     const url = 'https://soundcloud.com/user/likes';
     const args = buildSoundCloudYtDlpArgs(url, {
-      limit: 50,
       authArgs: ['--cookies-from-browser', 'chrome'],
     });
 
-    expect(args[args.indexOf('--playlist-end') + 1]).toBe('50');
+    expect(args[args.indexOf('--playlist-end') + 1]).toBe(String(MAX_SOUNDCLOUD_FETCH_ENTRIES));
     expect(args[args.indexOf('--cookies-from-browser') + 1]).toBe('chrome');
     expect(args.slice(-2)).toEqual(['--', url]);
   });

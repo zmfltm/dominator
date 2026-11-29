@@ -5,6 +5,7 @@ import { isSoundCloudUrl, MAX_PLAYLIST_TRACKS } from './validate';
 import { prepareSoundCloudAuthArgs } from './ytdlp';
 
 export const MAX_SOUNDCLOUD_TRACKS = MAX_PLAYLIST_TRACKS;
+export const MAX_SOUNDCLOUD_FETCH_ENTRIES = MAX_SOUNDCLOUD_TRACKS + 1;
 export const SOUNDCLOUD_TIMEOUT_MS = 30_000;
 export const MAX_RUNNING_SOUNDCLOUD_LOOKUPS = 2;
 const MAX_OUTPUT_BYTES = 5 * 1024 * 1024;
@@ -70,20 +71,35 @@ export function parseSoundCloudLimit(value: unknown): ParseLimitResult {
 
 export function buildSoundCloudYtDlpArgs(
   url: string,
-  options: { limit?: number; authArgs?: string[] } = {},
+  options: { authArgs?: string[] } = {},
 ): string[] {
-  const playlistEnd = options.limit ?? MAX_SOUNDCLOUD_TRACKS + 1;
   return [
     '--ignore-config',
     ...(options.authArgs ?? []),
     '--flat-playlist',
     '--playlist-end',
-    String(playlistEnd),
+    String(MAX_SOUNDCLOUD_FETCH_ENTRIES),
     '--dump-single-json',
     '--no-warnings',
     '--',
     url,
   ];
+}
+
+function isNestedSoundCloudPlaylist(value: unknown): boolean {
+  if (typeof value !== 'object' || value === null) return false;
+  const entry = value as Record<string, unknown>;
+  if (entry._type === 'playlist') return true;
+  for (const candidate of [entry.webpage_url, entry.original_url, entry.url]) {
+    if (typeof candidate !== 'string') continue;
+    try {
+      const parsed = new URL(candidate);
+      if (/(?:^|\/)sets(?:\/|$)/i.test(parsed.pathname)) return true;
+    } catch {
+      continue;
+    }
+  }
+  return false;
 }
 
 export function parseSoundCloudOutput(
@@ -104,16 +120,23 @@ export function parseSoundCloudOutput(
 
   const playlistTitle = optionalTitle(data.title);
   if (Array.isArray(data.entries)) {
-    const rawEntries = data.entries.filter((entry) => entry !== null && entry !== undefined);
-    if (limit === undefined && rawEntries.length > MAX_SOUNDCLOUD_TRACKS) {
+    const hitFetchCap = data.entries.length >= MAX_SOUNDCLOUD_FETCH_ENTRIES;
+    const trackEntries = data.entries.filter(
+      (entry) => entry !== null && entry !== undefined && !isNestedSoundCloudPlaylist(entry),
+    );
+    if (limit === undefined && (trackEntries.length > MAX_SOUNDCLOUD_TRACKS || (hitFetchCap && trackEntries.length > 0))) {
       throw new SoundCloudError(
         `SoundCloud playlists are limited to ${MAX_SOUNDCLOUD_TRACKS} tracks`,
       );
     }
-    const bounded = limit !== undefined ? rawEntries.slice(0, limit) : rawEntries;
+    const bounded = limit !== undefined ? trackEntries.slice(0, limit) : trackEntries;
     const tracks = bounded.map((entry) => parseTrack(entry));
     if (tracks.length === 0) {
-      throw new SoundCloudError('SoundCloud playlist contains no downloadable tracks');
+      throw new SoundCloudError(
+        hitFetchCap
+          ? `no individual tracks found in the first ${MAX_SOUNDCLOUD_FETCH_ENTRIES} SoundCloud items`
+          : 'SoundCloud playlist contains no downloadable tracks',
+      );
     }
     return playlistTitle ? { title: playlistTitle, tracks } : { tracks };
   }
@@ -152,12 +175,10 @@ function optionalTitle(value: unknown): string | undefined {
 
 export function resolveSoundCloudUrl(
   url: string,
-  options: number | { timeoutMs?: number; limit?: number } = SOUNDCLOUD_TIMEOUT_MS,
+  options: { timeoutMs?: number; limit?: number } = {},
 ): Promise<SoundCloudResult> {
-  const timeoutMs = typeof options === 'number'
-    ? options
-    : (options.timeoutMs ?? SOUNDCLOUD_TIMEOUT_MS);
-  const limit = typeof options === 'number' ? undefined : options.limit;
+  const timeoutMs = options.timeoutMs ?? SOUNDCLOUD_TIMEOUT_MS;
+  const limit = options.limit;
   const key = `${url}\0${limit ?? ''}`;
   const existing = lookupsByKey.get(key);
   if (existing) return existing;
@@ -183,7 +204,7 @@ async function runSoundCloudLookup(
   const auth = await prepareSoundCloudAuthArgs(url);
   try {
     return await new Promise<SoundCloudResult>((resolve, reject) => {
-      const child = spawn('yt-dlp', buildSoundCloudYtDlpArgs(url, { limit, authArgs: auth.args }), {
+      const child = spawn('yt-dlp', buildSoundCloudYtDlpArgs(url, { authArgs: auth.args }), {
         detached: DETACH_CHILD_PROCESS,
         stdio: ['ignore', 'pipe', 'pipe'],
       });

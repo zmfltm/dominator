@@ -1414,11 +1414,12 @@
     const inputUrls = urlInput.value.trim().split(/\s+/).filter(Boolean);
     const hasInput = inputUrls.length > 0;
     const hasSoundCloud = inputUrls.some((url) => sourceForUrl(url) === 'soundcloud');
+    const hasVideoInput = inputUrls.some((url) => !['soundcloud', 'discord'].includes(sourceForUrl(url)));
     const canClipInput = hasInput && !inputUrls.some((url) => ['soundcloud', 'discord'].includes(sourceForUrl(url)));
     const hasQueuedVideo = items.some(
       (item) => isVideoDownload(item) && ['queued', 'canceled', 'invalid', 'failed'].includes(item.status),
     );
-    const showQuality = canClipInput || (!hasInput && hasQueuedVideo);
+    const showQuality = hasVideoInput || hasQueuedVideo;
     const hasQueuedOrCanceled = queuedCount() > 0 || restartableCount() > 0;
     const active = activeCount();
 
@@ -3147,6 +3148,9 @@
         if (failedUrls.length > 0) {
           const currentInput = urlInput.value.trim();
           urlInput.value = [...failedUrls, currentInput].filter(Boolean).join(' ');
+          if (soundcloudLimit !== undefined && !soundcloudLimitInput.value.trim()) {
+            soundcloudLimitInput.value = String(soundcloudLimit);
+          }
         }
         setStatus(lastError || '', Boolean(lastError));
         render();

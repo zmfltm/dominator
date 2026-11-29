@@ -1,4 +1,4 @@
-import { access, mkdtemp, readFile, rm, stat } from 'node:fs/promises';
+import { access, mkdtemp, readFile, rm, stat, writeFile } from 'node:fs/promises';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { describe, expect, it } from 'vitest';
@@ -82,11 +82,25 @@ describe('SoundCloud auth', () => {
     }
   });
 
-  it('passes cookies file or browser option directly for SoundCloud URLs', async () => {
-    const fileAuth = await prepareSoundCloudAuthArgs('https://soundcloud.com/artist/track', {
-      env: { DOMINATOR_SOUNDCLOUD_COOKIES_FILE: '/tmp/sc.txt' },
-    });
-    expect(fileAuth.args).toEqual(['--cookies', '/tmp/sc.txt']);
+  it('copies a cookies file into a private temp copy and passes browser option directly', async () => {
+    const dir = await mkdtemp(join(tmpdir(), 'dominator-cookies-'));
+    try {
+      const sourcePath = join(dir, 'source.txt');
+      await writeFile(sourcePath, '# Netscape HTTP Cookie File\n.soundcloud.com\tTRUE\t/\tTRUE\t0\toauth_token\tcopied\n');
+
+      const fileAuth = await prepareSoundCloudAuthArgs('https://soundcloud.com/artist/track', {
+        dir,
+        env: { DOMINATOR_SOUNDCLOUD_COOKIES_FILE: sourcePath },
+      });
+      expect(fileAuth.args[0]).toBe('--cookies');
+      expect(fileAuth.args[1]).not.toBe(sourcePath);
+      expect(await readFile(fileAuth.args[1], 'utf8')).toContain('\toauth_token\tcopied\n');
+      await fileAuth.cleanup();
+      await expect(access(fileAuth.args[1])).rejects.toThrow();
+      await expect(access(sourcePath)).resolves.toBeUndefined();
+    } finally {
+      await rm(dir, { recursive: true, force: true });
+    }
 
     const browserAuth = await prepareSoundCloudAuthArgs('https://soundcloud.com/artist/track', {
       env: { DOMINATOR_SOUNDCLOUD_COOKIES_FROM_BROWSER: 'chrome' },

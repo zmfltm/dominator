@@ -25,7 +25,7 @@ docker compose up -d --build
 
 - Paste links and press Enter to start downloading, or click + to queue them first.
 - Use clip to select part of a video.
-- Videos save as H.264 MP4 by default (up to 1080p on YouTube). Turn on the 4K button for original quality: the highest resolution and frame rate the site offers, in its own codec (often AV1 or VP9 in WebM or MKV), with no re-encode. The setting is remembered and applies to rows that have not started yet.
+- Videos save as H.264 MP4 by default (up to 1080p on YouTube). Turn on the 4K button for original quality: the highest resolution and frame rate the site offers, in its own codec (often AV1 or VP9 in WebM or MKV), with no re-encode on full downloads. The setting is remembered and applies to rows that have not started yet.
 - Click compress to pick local video or audio files. They upload, shrink with ffmpeg (video to MP4, audio to MP3), and download back. Needs ffprobe, which ships with ffmpeg.
 - SoundCloud playlists and user likes (e.g. `https://soundcloud.com/<username>/likes`) save as individual tracks in their original audio format. Enter a number in the `max` field next to a SoundCloud link to cap how many latest tracks are queued (1-500).
 - For original SoundCloud uploads (such as artist-enabled WAV/FLAC downloads), set one of `DOMINATOR_SOUNDCLOUD_OAUTH_TOKEN`, `DOMINATOR_SOUNDCLOUD_COOKIES_FILE`, or `DOMINATOR_SOUNDCLOUD_COOKIES_FROM_BROWSER` before starting the server. Auth is sent only for SoundCloud URLs.
