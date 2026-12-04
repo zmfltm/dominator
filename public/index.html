@@ -18,17 +18,48 @@
   :root {
     color-scheme: dark;
     --bg: #090a0d;
-    --fg: #e6edf7;
-    --dim: #687990;
-    --line: rgba(76, 205, 255, 0.16);
-    --line-strong: rgba(76, 205, 255, 0.38);
-    --surface: #0f1116;
-    --muted-surface: rgba(76, 205, 255, 0.07);
+    --surface: #0e1117;
+    --surface-raised: #141923;
+    --popover: #0d1016;
+    --control: #131822;
+    --control-hover: #1b2230;
+    --fg: #e8eff8;
+    --muted: #93a4bc;
+    --dim: #65768e;
+    --line: rgba(140, 198, 232, 0.16);
+    --line-subtle: rgba(140, 198, 232, 0.09);
+    --line-strong: rgba(76, 205, 255, 0.44);
+    --ring: rgba(232, 239, 248, 0.55);
+    --muted-surface: rgba(140, 198, 232, 0.08);
     --accent: #4ccdff;
-    --accent-soft: rgba(76, 205, 255, 0.1);
-    --glow: rgba(76, 205, 255, 0.6);
+    --accent-hover: #70d8ff;
+    --accent-fg: #050a0f;
+    --accent-soft: rgba(76, 205, 255, 0.13);
+    --accent-soft-hover: rgba(76, 205, 255, 0.2);
+    --glow: rgba(76, 205, 255, 0.48);
     --error: #f07178;
-    --error-soft: rgba(240, 113, 120, 0.1);
+    --error-soft: rgba(240, 113, 120, 0.13);
+    --error-line: rgba(240, 113, 120, 0.44);
+    --reg-mark: rgba(140, 198, 232, 0.46);
+    --shadow-btn:
+      inset 0 1px 0 rgba(255, 255, 255, 0.065),
+      inset 0 -1px 0 rgba(0, 0, 0, 0.28),
+      0 0 0 0.5px rgba(0, 0, 0, 0.5);
+    --shadow-btn-primary:
+      inset 0 1px 0 rgba(255, 255, 255, 0.36),
+      inset 0 -1px 0 rgba(0, 0, 0, 0.22),
+      0 0 0 0.5px rgba(0, 0, 0, 0.45);
+    --shadow-btn-press: inset 0 1px 2px rgba(0, 0, 0, 0.38);
+    --shadow-float:
+      inset 0 1px 0 rgba(255, 255, 255, 0.065),
+      0 1px 2px rgba(0, 0, 0, 0.55),
+      0 14px 36px rgba(0, 0, 0, 0.72);
+    --motion-fast: 120ms;
+    --motion-control: 160ms;
+    --ease-desk: cubic-bezier(0.22, 1, 0.36, 1);
+    --z-panel: 20;
+    --z-frame-tip: 50;
+    --z-tip: 60;
   }
   * { box-sizing: border-box; margin: 0; padding: 0; }
   body {
@@ -41,11 +72,11 @@
     caret-color: var(--accent);
     -webkit-font-smoothing: antialiased;
   }
-  ::selection { background: var(--accent); color: #000; }
+  ::selection { background: rgba(76, 205, 255, 0.28); color: var(--fg); }
   [hidden] { display: none !important; }
 
   main {
-    width: min(580px, calc(100% - 64px));
+    width: min(640px, calc(100% - 48px));
     position: fixed;
     top: 50svh;
     left: 50%;
@@ -77,11 +108,12 @@
     position: absolute;
     left: 0;
     right: 0;
-    bottom: calc(100% + 34px);
+    bottom: calc(100% + 36px);
     display: flex;
     flex-direction: column;
     align-items: center;
     pointer-events: none;
+    user-select: none;
   }
   .brand::before {
     content: '';
@@ -111,52 +143,60 @@
   form {
     position: relative;
     display: flex;
-    align-items: stretch;
-    min-height: 44px;
-    border: 0;
+    align-items: center;
+    gap: 6px;
+    min-height: 54px;
+    padding: 6px 6px 6px 10px;
+    border: 1px solid var(--line);
     border-radius: 0;
-    background: transparent;
+    background: var(--surface);
+    box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.035);
+    transition: border-color var(--motion-control) var(--ease-desk), background-color var(--motion-control) var(--ease-desk);
+  }
+  form:focus-within,
+  form.has-input {
+    border-color: rgba(76, 205, 255, 0.3);
   }
   form::after {
     content: '';
     position: absolute;
-    left: 0;
-    right: 0;
-    bottom: 0;
+    left: -1px;
+    right: -1px;
+    bottom: -1px;
     height: 1px;
     pointer-events: none;
     background: linear-gradient(
       90deg,
       transparent 0%,
-      rgba(76, 205, 255, 0.14) 24%,
-      rgba(76, 205, 255, 0.32) 50%,
-      rgba(76, 205, 255, 0.14) 76%,
+      rgba(76, 205, 255, 0.16) 24%,
+      rgba(76, 205, 255, 0.36) 50%,
+      rgba(76, 205, 255, 0.16) 76%,
       transparent 100%
     );
-    transition: opacity 160ms ease, box-shadow 160ms ease, background 160ms ease;
+    transition: opacity var(--motion-control) var(--ease-desk), box-shadow var(--motion-control) var(--ease-desk), background var(--motion-control) var(--ease-desk);
   }
   form:focus-within::after,
   form.has-input::after {
     background: linear-gradient(
       90deg,
       transparent 0%,
-      rgba(76, 205, 255, 0.3) 18%,
-      rgba(76, 205, 255, 0.72) 50%,
-      rgba(76, 205, 255, 0.3) 82%,
+      rgba(76, 205, 255, 0.34) 18%,
+      rgba(76, 205, 255, 0.8) 50%,
+      rgba(76, 205, 255, 0.34) 82%,
       transparent 100%
     );
     box-shadow: 0 0 10px rgba(76, 205, 255, 0.28);
   }
   .horizon-scan {
     position: absolute;
-    left: 0;
-    right: 0;
-    bottom: 0;
-    height: 1.5px;
+    left: -1px;
+    right: -1px;
+    bottom: -1px;
+    height: 2px;
     overflow: hidden;
     pointer-events: none;
     opacity: 0;
-    transition: opacity 150ms ease;
+    transition: opacity var(--motion-control) var(--ease-desk);
   }
   form.is-loading .horizon-scan { opacity: 1; }
   .horizon-scan::after {
@@ -172,161 +212,184 @@
     animation: bar-scan 1.15s cubic-bezier(0.4, 0, 0.2, 1) infinite;
   }
   #soundcloudLimit {
-    flex: 0 0 54px;
-    width: 54px;
-    min-height: 28px;
-    align-self: center;
-    padding: 0 6px;
-    margin-right: 4px;
+    flex: 0 0 64px;
+    width: 64px;
+    height: 40px;
+    padding: 0 8px;
     border: 1px solid var(--line);
+    background: var(--bg);
     color: var(--fg);
-    font-size: 12px;
+    font-size: 13px;
     font-variant-numeric: tabular-nums;
     text-align: center;
     -moz-appearance: textfield;
+    transition: border-color var(--motion-fast) var(--ease-desk);
   }
   #soundcloudLimit::-webkit-outer-spin-button,
   #soundcloudLimit::-webkit-inner-spin-button {
     -webkit-appearance: none;
     margin: 0;
   }
-  #soundcloudLimit::placeholder { color: var(--dim); opacity: 0.7; }
+  #soundcloudLimit::placeholder { color: var(--dim); opacity: 0.85; }
   #soundcloudLimit:focus { border-color: var(--line-strong); }
 
   input {
     flex: 1;
     min-width: 0;
-    padding: 0 12px 0 8px;
+    min-height: 40px;
+    padding: 0 10px 0 6px;
     background: none;
     border: 0;
     color: var(--fg);
     font: inherit;
-    font-size: 14px;
+    font-size: 14.5px;
     outline: none;
     touch-action: manipulation;
   }
   form.has-input #url {
-    -webkit-mask-image: linear-gradient(to right, #000 calc(100% - 24px), transparent);
-    mask-image: linear-gradient(to right, #000 calc(100% - 24px), transparent);
+    -webkit-mask-image: linear-gradient(to right, #000 calc(100% - 22px), transparent);
+    mask-image: linear-gradient(to right, #000 calc(100% - 22px), transparent);
   }
 
   button {
-    background: none;
-    border: 0;
-    border-radius: 0;
-    color: var(--dim);
-    font: inherit;
-    cursor: pointer;
-    touch-action: manipulation;
-    transition: color 140ms ease, border-color 140ms ease, background-color 140ms ease, opacity 140ms ease, transform 140ms ease-out;
-  }
-  button:has(.control-icon) {
     display: inline-flex;
     align-items: center;
     justify-content: center;
+    gap: 7px;
+    background: none;
+    border: 1px solid transparent;
+    border-radius: 0;
+    color: var(--muted);
+    font: inherit;
+    line-height: 1;
+    white-space: nowrap;
+    cursor: pointer;
+    touch-action: manipulation;
+    transition-property: color, border-color, background-color, box-shadow, opacity, transform;
+    transition-duration: var(--motion-fast);
+    transition-timing-function: var(--ease-desk);
   }
   button:disabled {
     color: var(--dim);
     cursor: not-allowed;
   }
-  button:disabled .control-icon { opacity: 0.45; }
-  button:not(:disabled):active { background-color: var(--muted-surface); transform: scale(0.96); }
+  button:disabled .control-icon { opacity: 0.48; }
+  button:not(:disabled):active {
+    transform: scale(0.97);
+  }
   button:focus-visible,
-  input:focus-visible { outline: 1px solid var(--line-strong); outline-offset: 2px; }
-  /* The horizon line supplies the URL field's focus indicator. */
+  input:focus-visible {
+    outline: 1px solid var(--ring);
+    outline-offset: 2px;
+  }
+  /* The horizon line and framed bar supply the URL field's focus indicator. */
   #url:focus-visible { outline: none; }
 
   .control-icon {
     display: block;
-    width: 16px;
-    height: 16px;
+    flex: 0 0 auto;
+    width: 18px;
+    height: 18px;
+    pointer-events: none;
+  }
+  .btn-label {
     pointer-events: none;
   }
 
+  /* Primary bar controls: tactile Pivot-style surfaces with clean 40px height. */
   form button {
-    min-width: 34px;
-    min-height: 44px;
-    padding: 0 7px;
-    white-space: nowrap;
+    min-width: 40px;
+    height: 40px;
+    padding: 0 10px;
+    background: var(--control);
+    border: 1px solid var(--line);
+    box-shadow: var(--shadow-btn);
+    color: var(--muted);
+  }
+  form button:not(:disabled):active {
+    box-shadow: var(--shadow-btn-press);
   }
   #add,
   #clipInput,
   #quality,
-  #compress { color: var(--dim); opacity: 0.8; }
-  #add .control-icon,
-  #clipInput .control-icon,
-  #quality .control-icon,
-  #compress .control-icon { width: 15px; height: 15px; }
-  form:focus-within #compress,
-  form.has-input #add,
-  form.has-input #clipInput,
-  form.has-input #quality { color: #8da6c2; opacity: 0.88; }
+  #compress {
+    color: var(--muted);
+  }
+  #quality {
+    min-width: 44px;
+  }
+  #quality .control-icon {
+    width: 20px;
+    height: 20px;
+  }
   #clipInput.active,
   #quality.active,
-  #compress.active { color: var(--accent); opacity: 1; }
+  #compress.active {
+    background: var(--accent-soft);
+    border-color: var(--line-strong);
+    color: var(--accent);
+  }
   #download {
     position: relative;
-    width: 48px;
-    flex: 0 0 48px;
-    margin-left: 4px;
-    border-left: 0;
+    width: 56px;
+    flex: 0 0 56px;
+    padding: 0;
+    background: var(--surface-raised);
+    border-color: var(--line-subtle);
+    box-shadow: none;
     color: var(--dim);
-  }
-  form.has-input #download::before {
-    content: '';
-    position: absolute;
-    left: 0;
-    top: 50%;
-    width: 1px;
-    height: 16px;
-    transform: translateY(-50%);
-    background: rgba(76, 205, 255, 0.16);
-    pointer-events: none;
   }
   #download.ready {
-    background: transparent;
-    color: var(--accent);
+    background: var(--accent);
+    border-color: var(--accent);
+    color: var(--accent-fg);
+    box-shadow: var(--shadow-btn-primary);
+  }
+  #download.ready .control-icon {
     opacity: 1;
   }
-  #download.ready .control-icon,
-  .clip-toggle.active .control-icon,
-  #clipInput.active .control-icon,
-  #quality.active .control-icon,
-  #compress.active .control-icon {
-    filter: drop-shadow(0 0 6px var(--glow));
+  #download.ready:active {
+    box-shadow: var(--shadow-btn-press);
   }
+
   #clearText {
     position: absolute;
-    top: 0;
-    bottom: 0;
-    right: calc(100% + 4px);
-    width: 30px;
+    top: 50%;
+    right: calc(100% + 8px);
+    transform: translateY(-50%);
+    width: 38px;
+    height: 38px;
+    padding: 0;
+    border-color: transparent;
+    background: transparent;
     color: var(--dim);
-    opacity: 0.55;
   }
-  #clearText .control-icon { width: 14px; height: 14px; }
-  #clearText:not(:disabled):hover { color: var(--fg); opacity: 1; }
+  #clearText .control-icon { width: 16px; height: 16px; }
+  #clearText:not(:disabled):active {
+    transform: translateY(-50%) scale(0.97);
+    background: var(--control);
+  }
 
   .status {
     position: absolute;
     top: calc(100% + 12px);
-    left: 8px;
-    right: 8px;
-    font-size: 11.5px;
+    left: 2px;
+    right: 2px;
+    font-size: 12px;
     line-height: 1.5;
-    color: var(--dim);
+    color: var(--muted);
   }
   .status.error { color: var(--error); }
 
   .queue {
     position: absolute;
-    top: calc(100% + 36px);
+    top: calc(100% + 40px);
     left: 0;
     right: 0;
-    max-height: calc(50svh - 92px);
+    max-height: calc(50svh - 100px);
     display: flex;
     flex-direction: column;
-    gap: 10px;
+    gap: 12px;
   }
   .jobs {
     flex: 0 1 auto;
@@ -342,38 +405,39 @@
 
   .job {
     border: 0;
-    border-bottom: 1px solid rgba(76, 205, 255, 0.08);
+    border-bottom: 1px solid var(--line-subtle);
     border-radius: 0;
-    padding: 12px 6px;
+    padding: 13px 6px;
     display: grid;
-    gap: 7px;
+    gap: 8px;
     background: transparent;
-    transition: border-color 140ms ease;
+    transition: border-color var(--motion-fast) var(--ease-desk), background-color var(--motion-fast) var(--ease-desk);
   }
   .job:last-child { border-bottom-color: transparent; }
-  .job:not(.complete):hover { border-bottom-color: rgba(76, 205, 255, 0.2); }
   .job.complete {
-    padding: 5px 6px;
+    padding: 6px 6px;
     background: transparent;
     border-bottom-color: transparent;
   }
   .job.complete .job-url {
-    color: var(--dim);
+    color: var(--muted);
     font-style: italic;
     opacity: 0.55;
   }
   .job.complete .site-icon { opacity: 0.35; }
-  .job.complete .job-clip { color: var(--dim); opacity: 0.55; }
+  .job.complete .job-clip { color: var(--dim); opacity: 0.6; }
   .job.complete .row-controls button,
   .job.complete .row-controls button:hover {
+    height: 28px;
     border-color: transparent;
     background: transparent;
+    box-shadow: none;
   }
 
   .job-top {
     display: flex;
     align-items: flex-start;
-    gap: 12px;
+    gap: 14px;
     width: 100%;
   }
   .job-title {
@@ -381,32 +445,32 @@
     width: 100%;
     display: flex;
     align-items: flex-start;
-    gap: 8px;
+    gap: 10px;
+    padding-top: 2px;
   }
   .site-icon {
     flex: 0 0 auto;
-    width: 14px;
-    height: 14px;
-    margin-top: 3px;
-    color: var(--dim);
-    transition: color 120ms ease;
+    width: 16px;
+    height: 16px;
+    margin-top: 2px;
+    color: var(--muted);
+    transition: color var(--motion-fast) var(--ease-desk);
   }
-  .job:not(.complete):hover .site-icon { color: var(--fg); }
   .site-icon svg { display: block; width: 100%; height: 100%; }
   .job-text { min-width: 0; width: 100%; }
   .job-url {
     min-width: 0;
     width: 100%;
     color: var(--fg);
-    font-size: 13px;
+    font-size: 13.5px;
     line-height: 1.48;
     overflow-wrap: anywhere;
     white-space: normal;
   }
   .job-clip {
-    margin-top: 2px;
+    margin-top: 3px;
     color: var(--accent);
-    font-size: 11px;
+    font-size: 11.5px;
     line-height: 1.4;
     font-variant-numeric: tabular-nums;
   }
@@ -416,55 +480,101 @@
     align-self: flex-start;
     display: flex;
     align-items: center;
-    gap: 4px;
+    gap: 6px;
   }
   .row-controls button {
-    flex: 0 0 28px;
-    width: 28px;
-    height: 28px;
-    border: 1px solid transparent;
-    color: var(--dim);
+    flex: 0 0 36px;
+    width: 36px;
+    height: 36px;
     padding: 0;
+    background: var(--control);
+    border: 1px solid var(--line);
+    box-shadow: var(--shadow-btn);
+    color: var(--muted);
   }
-  .row-controls .control-icon { width: 14px; height: 14px; }
+  .row-controls .control-icon { width: 16px; height: 16px; }
+  .row-controls button:not(:disabled):active {
+    box-shadow: var(--shadow-btn-press);
+  }
   .row-controls button:disabled {
+    background: transparent;
     border-color: transparent;
+    box-shadow: none;
     color: var(--dim);
     cursor: default;
-  }
-  .download-one:not(:disabled):hover {
-    border-color: var(--line-strong);
-    color: var(--accent);
-    background: var(--accent-soft);
-  }
-  .remove-job:not(:disabled):hover {
-    border-color: rgba(240, 113, 120, 0.45);
-    color: var(--error);
-    background: var(--error-soft);
-  }
-  .remove-job.cancel-active:not(:disabled):hover {
-    border-color: var(--line-strong);
-    color: var(--fg);
-    background: var(--muted-surface);
   }
   .clip-toggle.active {
     color: var(--accent);
     border-color: var(--line-strong);
     background: var(--accent-soft);
   }
-  .clip-toggle:not(:disabled):hover {
-    color: var(--fg);
-    border-color: var(--line);
-    background: var(--muted-surface);
+
+  /* Pivot-style Registration corner marks on opaque floating surfaces. */
+  .input-clip-panel,
+  .compress-panel,
+  .frame-tip {
+    --reg-arm: 8px;
+    background-color: var(--popover);
+    background-image:
+      linear-gradient(var(--reg-mark), var(--reg-mark)), linear-gradient(var(--reg-mark), var(--reg-mark)),
+      linear-gradient(var(--reg-mark), var(--reg-mark)), linear-gradient(var(--reg-mark), var(--reg-mark)),
+      linear-gradient(var(--reg-mark), var(--reg-mark)), linear-gradient(var(--reg-mark), var(--reg-mark)),
+      linear-gradient(var(--reg-mark), var(--reg-mark)), linear-gradient(var(--reg-mark), var(--reg-mark));
+    background-size:
+      var(--reg-arm) 1px, 1px var(--reg-arm),
+      var(--reg-arm) 1px, 1px var(--reg-arm),
+      var(--reg-arm) 1px, 1px var(--reg-arm),
+      var(--reg-arm) 1px, 1px var(--reg-arm);
+    background-position:
+      0 0, 0 0,
+      100% 0, 100% 0,
+      0 100%, 0 100%,
+      100% 100%, 100% 100%;
+    background-repeat: no-repeat;
+    background-origin: border-box;
+  }
+
+  .panel-head {
+    flex: 1 0 100%;
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 10px;
+    padding-bottom: 10px;
+    border-bottom: 1px solid var(--line-subtle);
+  }
+  .panel-title {
+    color: var(--muted);
+    font-size: 11px;
+    text-transform: uppercase;
+    letter-spacing: 0.09em;
+  }
+  .panel-close {
+    height: 30px;
+    padding: 0 8px;
+    gap: 6px;
+    border: 1px solid transparent;
+    color: var(--dim);
+    font-size: 11px;
+  }
+  .panel-close .control-icon { width: 14px; height: 14px; }
+  .keycap {
+    padding: 2px 5px;
+    border: 1px solid var(--line);
+    color: var(--dim);
+    font-size: 10px;
+    line-height: 1.1;
+    letter-spacing: 0.04em;
+    pointer-events: none;
   }
 
   .clip-panel {
     display: flex;
     align-items: center;
     flex-wrap: wrap;
-    gap: 6px;
-    padding-top: 4px;
-    color: var(--dim);
+    gap: 8px;
+    padding-top: 6px;
+    color: var(--muted);
     font-size: 12px;
   }
   .input-clip-panel,
@@ -473,125 +583,172 @@
     top: calc(100% + 12px);
     left: 0;
     right: 0;
-    z-index: 2;
+    z-index: var(--z-panel);
+    max-height: max(120px, calc(var(--below-form, 50svh) - 24px));
+    overflow-y: auto;
+    overscroll-behavior: contain;
+    scrollbar-width: thin;
+    scrollbar-color: var(--line) transparent;
     border: 1px solid var(--line);
-    background: rgba(13, 15, 20, 0.96);
-    padding: 12px;
-    box-shadow: 0 14px 36px rgba(0, 0, 0, 0.65);
+    padding: 14px;
+    box-shadow: var(--shadow-float);
   }
   .compress-panel {
     display: flex;
     flex-direction: column;
-    gap: 10px;
+    gap: 12px;
   }
   .compress-row {
     display: flex;
     align-items: center;
     justify-content: space-between;
-    gap: 10px;
+    gap: 12px;
     flex-wrap: wrap;
   }
   .compress-label {
-    color: var(--dim);
+    color: var(--muted);
     font-size: 11px;
     text-transform: uppercase;
-    letter-spacing: 0.08em;
+    letter-spacing: 0.09em;
   }
   .compress-opts {
     display: flex;
-    gap: 4px;
+    gap: 3px;
+    padding: 3px;
+    border: 1px solid var(--line-subtle);
+    background: var(--bg);
     flex-wrap: wrap;
   }
   .compress-opt {
-    height: 26px;
-    padding: 0 9px;
-    border: 1px solid var(--line);
-    color: #9bb0c8;
-    font-size: 11px;
-    letter-spacing: 0.03em;
+    min-height: 32px;
+    padding: 0 12px;
+    border: 1px solid transparent;
+    color: var(--muted);
+    font-size: 12px;
+    letter-spacing: 0.02em;
     background: transparent;
   }
   .compress-opt.active {
     color: var(--accent);
     border-color: var(--line-strong);
     background: var(--accent-soft);
+    box-shadow: var(--shadow-btn);
   }
   .compress-drop {
     margin-top: 2px;
-    padding: 10px 12px;
+    padding: 12px 16px;
     border: 1px dashed var(--line-strong);
-    background: rgba(76, 205, 255, 0.03);
+    background: rgba(76, 205, 255, 0.04);
     color: var(--fg);
-    font-size: 12px;
-    letter-spacing: 0.04em;
+    font-size: 13px;
+    letter-spacing: 0.02em;
     display: flex;
     align-items: center;
     justify-content: center;
-    gap: 8px;
-    min-height: 40px;
+    gap: 9px;
+    min-height: 52px;
+    width: 100%;
+  }
+  .compress-drop .control-icon {
+    width: 17px;
+    height: 17px;
+    color: var(--accent);
   }
   .compress-drop.dragging {
+    border-style: solid;
     border-color: var(--accent);
     color: var(--accent);
     background: var(--accent-soft);
   }
   .input-wrap.input-clip-open ~ .status,
   .input-wrap.compress-open ~ .status {
-    transform: translateY(calc(var(--input-clip-height, 0px) + 10px));
+    transform: translateY(calc(var(--input-clip-height, 0px) + 12px));
   }
   .input-wrap.input-clip-open ~ .queue,
   .input-wrap.compress-open ~ .queue {
-    top: calc(100% + var(--input-clip-height, 0px) + 52px);
-    max-height: max(160px, calc(50svh - var(--input-clip-height, 0px) - 108px));
+    top: calc(100% + var(--input-clip-height, 0px) + 28px);
+    max-height: max(0px, calc(var(--below-form, 50svh) - var(--input-clip-height, 0px) - 40px));
+  }
+  main:has(.jobs:not(:empty)) .input-clip-panel,
+  main:has(.jobs:not(:empty)) .compress-panel {
+    max-height: max(116px, calc(var(--below-form, 50svh) - 180px));
   }
   .clip-field {
-    display: flex;
+    display: inline-flex;
     align-items: center;
-  }
-  .clip-field > span {
-    position: absolute;
-    width: 1px;
-    height: 1px;
-    overflow: hidden;
-    clip-path: inset(50%);
-    white-space: nowrap;
-  }
-  .clip-field input {
-    flex: 0 0 5.5rem;
-    width: 5.5rem;
-    height: 30px;
+    height: 36px;
     border: 1px solid var(--line);
     background: var(--bg);
-    padding: 0 8px;
-    color: var(--fg);
-    font-size: 12px;
-    font-variant-numeric: tabular-nums;
-    text-align: center;
-    transition: border-color 120ms ease;
+    transition: border-color var(--motion-fast) var(--ease-desk);
   }
-  .clip-field input:focus {
+  .clip-field:focus-within {
     border-color: var(--line-strong);
   }
+  .clip-field > span {
+    padding: 0 0 0 10px;
+    color: var(--dim);
+    font-size: 10.5px;
+    text-transform: uppercase;
+    letter-spacing: 0.08em;
+    user-select: none;
+    cursor: text;
+  }
+  .clip-field input {
+    flex: 0 0 5.4rem;
+    width: 5.4rem;
+    min-height: 0;
+    height: 100%;
+    border: 0;
+    background: transparent;
+    padding: 0 10px 0 6px;
+    color: var(--fg);
+    font-size: 13px;
+    font-variant-numeric: tabular-nums;
+    text-align: right;
+  }
+  .clip-field input::placeholder { color: var(--dim); opacity: 0.6; }
+  .clip-field input:focus-visible { outline: none; }
   .clip-field input:disabled { color: var(--dim); opacity: 0.5; }
   .clear-clip { margin-left: auto; }
   .clear-clip,
-  .preview-clip {
-    width: 30px;
-    height: 30px;
+  .preview-clip,
+  .download-clip {
+    height: 36px;
+    padding: 0 12px;
+    gap: 7px;
     border: 1px solid var(--line);
-    color: var(--dim);
-    padding: 0;
+    background: var(--control);
+    box-shadow: var(--shadow-btn);
+    color: var(--muted);
+    font-size: 12px;
   }
   .clear-clip .control-icon,
-  .preview-clip .control-icon { width: 14px; height: 14px; }
-  .clear-clip:not(:disabled):hover,
-  .preview-clip:not(:disabled):hover {
-    color: var(--fg);
+  .preview-clip .control-icon,
+  .download-clip .control-icon { width: 15px; height: 15px; }
+  .preview-clip.active {
+    color: var(--accent);
     border-color: var(--line-strong);
-    background: var(--muted-surface);
+    background: var(--accent-soft);
+  }
+  .download-clip:not(:disabled) {
+    background: var(--accent);
+    border-color: var(--accent);
+    color: var(--accent-fg);
+    box-shadow: var(--shadow-btn-primary);
+  }
+  .clear-clip:not(:disabled):active,
+  .preview-clip:not(:disabled):active,
+  .download-clip:not(:disabled):active {
+    box-shadow: var(--shadow-btn-press);
   }
   .clear-clip:disabled,
-  .preview-clip:disabled { cursor: default; }
+  .preview-clip:disabled,
+  .download-clip:disabled {
+    background: var(--surface-raised);
+    border-color: var(--line-subtle);
+    box-shadow: none;
+    cursor: default;
+  }
 
   #inputClipTrack,
   #inputClipPreviewPanel,
@@ -599,16 +756,16 @@
   .clip-track-wrap {
     flex: 1 0 100%;
     display: grid;
-    gap: 6px;
+    gap: 8px;
   }
   .clip-track {
     position: relative;
-    height: 84px;
+    height: 92px;
     margin-top: 2px;
     border: 1px solid var(--line);
     overflow: hidden;
     touch-action: none;
-    background: repeating-linear-gradient(90deg, #030508 0 8px, #070b10 8px 16px);
+    background: repeating-linear-gradient(90deg, #05070b 0 8px, #0a0e16 8px 16px);
   }
   .clip-track.has-thumb {
     background:
@@ -654,39 +811,62 @@
     position: absolute;
     top: 0;
     bottom: 0;
-    background: rgba(76, 205, 255, 0.1);
+    background: rgba(76, 205, 255, 0.12);
     border-inline: 1px solid var(--accent);
   }
   .clip-handle {
     position: absolute;
     top: -1px;
     bottom: -1px;
-    width: 6px;
+    width: 8px;
     transform: translateX(-50%);
+    border: 0;
     border-inline: 1px solid #000;
     background: var(--accent);
     box-shadow: 0 0 8px var(--glow);
     cursor: ew-resize;
     padding: 0;
   }
+  .clip-handle::before {
+    content: '';
+    position: absolute;
+    inset: 0 -8px;
+  }
+  .clip-handle::after {
+    content: '';
+    position: absolute;
+    left: 50%;
+    top: 50%;
+    width: 2px;
+    height: 18px;
+    transform: translate(-50%, -50%);
+    background: rgba(5, 10, 15, 0.55);
+    pointer-events: none;
+  }
+  .clip-handle:not(:disabled):active {
+    transform: translateX(-50%);
+  }
   .clip-track-tools {
     display: flex;
     align-items: center;
     justify-content: space-between;
-    gap: 8px;
+    gap: 10px;
   }
   .clip-track-zoom {
     display: flex;
     gap: 4px;
   }
   .clip-zoom {
-    width: 26px;
-    height: 26px;
+    min-width: 32px;
+    height: 32px;
+    padding: 0 8px;
+    font-size: 11.5px;
   }
+  .clip-zoom .control-icon { width: 14px; height: 14px; }
   .clip-track-note,
   .clip-preview-note {
-    color: var(--dim);
-    font-size: 11px;
+    color: var(--muted);
+    font-size: 11.5px;
     line-height: 1.4;
     font-variant-numeric: tabular-nums;
   }
@@ -700,11 +880,10 @@
 
   .frame-tip {
     position: fixed;
-    z-index: 50;
+    z-index: var(--z-frame-tip);
     width: 240px;
     border: 1px solid var(--line-strong);
-    background: var(--bg);
-    box-shadow: 0 8px 28px rgba(0, 0, 0, 0.7), 0 0 14px rgba(76, 205, 255, 0.25);
+    box-shadow: var(--shadow-float);
     pointer-events: none;
   }
   .frame-tip-image {
@@ -714,16 +893,30 @@
   }
   .frame-tip-image canvas { position: absolute; inset: 0; width: 100%; height: 100%; }
   .frame-tip-time {
-    padding: 3px 6px;
+    padding: 4px 8px;
     color: var(--accent);
     font-size: 12px;
     font-variant-numeric: tabular-nums;
     text-align: center;
   }
 
+  .ui-tip {
+    position: fixed;
+    z-index: var(--z-tip);
+    padding: 6px 10px;
+    border: 1px solid var(--line-strong);
+    background: var(--popover);
+    box-shadow: var(--shadow-float);
+    color: var(--fg);
+    font-size: 11.5px;
+    line-height: 1.25;
+    white-space: nowrap;
+    pointer-events: none;
+  }
+
   .bar {
-    height: 1.5px;
-    background: rgba(76, 205, 255, 0.1);
+    height: 2.5px;
+    background: rgba(76, 205, 255, 0.12);
     overflow: hidden;
   }
   .bar div {
@@ -747,7 +940,7 @@
     animation: loading-pulse 1.2s ease-in-out infinite;
   }
   .job.title-loading .job-url {
-    color: var(--dim);
+    color: var(--muted);
     will-change: opacity;
     animation: title-loading-pulse 1.2s ease-in-out infinite;
   }
@@ -764,8 +957,8 @@
     50% { opacity: 0.92; }
   }
   .job-state {
-    color: var(--dim);
-    font-size: 11px;
+    color: var(--muted);
+    font-size: 12px;
     line-height: 1.4;
     font-variant-numeric: tabular-nums;
   }
@@ -775,42 +968,123 @@
     flex: 0 0 auto;
     display: flex;
     justify-content: flex-end;
-    gap: 6px;
+    gap: 8px;
+    padding: 4px 6px 0;
   }
   .list-actions:not(:has(> :not([hidden]))) { display: none; }
   .list-actions button {
-    width: 30px;
-    height: 30px;
-    padding: 0;
-    color: var(--dim);
+    height: 36px;
+    padding: 0 13px;
+    gap: 7px;
+    background: var(--control);
+    border: 1px solid var(--line);
+    box-shadow: var(--shadow-btn);
+    color: var(--muted);
+    font-size: 12px;
+  }
+  .list-actions button:not(:disabled):active {
+    box-shadow: var(--shadow-btn-press);
   }
   .list-actions .control-icon { width: 15px; height: 15px; }
-  #cancel { color: var(--error); }
+  #cancel {
+    color: var(--error);
+    border-color: rgba(240, 113, 120, 0.28);
+    background: rgba(240, 113, 120, 0.06);
+  }
 
   @media (hover: hover) and (pointer: fine) {
-    form button:not(:disabled):hover {
+    form button:not(:disabled):not(#download):hover {
+      background: var(--control-hover);
+      border-color: rgba(140, 198, 232, 0.3);
       color: var(--fg);
-      opacity: 1;
-      background: transparent;
     }
     #clipInput.active:not(:disabled):hover,
-    #quality.active:not(:disabled):hover { color: var(--accent); }
+    #quality.active:not(:disabled):hover,
+    #compress.active:not(:disabled):hover {
+      background: var(--accent-soft-hover);
+      border-color: var(--accent);
+      color: var(--accent);
+    }
     #download.ready:hover {
-      background: transparent;
-      color: #8ae2ff;
+      background: var(--accent-hover);
+      border-color: var(--accent-hover);
+      color: var(--accent-fg);
+    }
+    #clearText:not(:disabled):hover {
+      color: var(--fg);
+      background: var(--control);
+      border-color: var(--line);
+    }
+    .job:not(.complete):hover {
+      background: rgba(140, 198, 232, 0.03);
+      border-bottom-color: rgba(140, 198, 232, 0.18);
+    }
+    .job:not(.complete):hover .site-icon { color: var(--fg); }
+    .download-one:not(:disabled):hover {
+      border-color: var(--line-strong);
+      color: var(--accent);
+      background: var(--accent-soft);
+    }
+    .remove-job:not(:disabled):hover {
+      border-color: var(--error-line);
+      color: var(--error);
+      background: var(--error-soft);
+    }
+    .remove-job.cancel-active:not(:disabled):hover {
+      border-color: var(--line-strong);
+      color: var(--fg);
+      background: var(--control-hover);
+    }
+    .clip-toggle:not(:disabled):hover {
+      color: var(--fg);
+      border-color: rgba(140, 198, 232, 0.3);
+      background: var(--control-hover);
+    }
+    .clip-toggle.active:not(:disabled):hover {
+      color: var(--accent);
+      border-color: var(--accent);
+      background: var(--accent-soft-hover);
+    }
+    .clear-clip:not(:disabled):hover,
+    .preview-clip:not(:disabled):hover {
+      color: var(--fg);
+      border-color: rgba(140, 198, 232, 0.3);
+      background: var(--control-hover);
+    }
+    .preview-clip.active:not(:disabled):hover {
+      color: var(--accent);
+      border-color: var(--accent);
+      background: var(--accent-soft-hover);
+    }
+    .download-clip:not(:disabled):hover {
+      background: var(--accent-hover);
+      border-color: var(--accent-hover);
+      color: var(--accent-fg);
+    }
+    .panel-close:not(:disabled):hover {
+      color: var(--fg);
+      background: var(--control);
+      border-color: var(--line);
     }
     .list-actions button:not(:disabled):hover {
       color: var(--fg);
-      background: var(--muted-surface);
+      border-color: rgba(140, 198, 232, 0.3);
+      background: var(--control-hover);
     }
     #cancel:not(:disabled):hover {
       color: var(--error);
+      border-color: var(--error-line);
       background: var(--error-soft);
     }
     .compress-opt:not(:disabled):hover {
       color: var(--fg);
-      border-color: var(--line-strong);
-      background: var(--muted-surface);
+      border-color: rgba(140, 198, 232, 0.25);
+      background: var(--control-hover);
+    }
+    .compress-opt.active:not(:disabled):hover {
+      color: var(--accent);
+      border-color: var(--accent);
+      background: var(--accent-soft-hover);
     }
     .compress-drop:hover {
       border-color: var(--accent);
@@ -820,45 +1094,78 @@
   }
   @media (pointer: coarse) {
     input { font-size: 16px; }
+    .keycap { display: none; }
+    form button,
+    #clearText,
+    .panel-close,
     .row-controls button,
     .clear-clip,
     .preview-clip,
+    .download-clip,
+    .clip-zoom,
     .compress-opt,
     .list-actions button {
       min-width: 44px;
       min-height: 44px;
-      width: auto;
       height: auto;
     }
-    .clip-handle { width: 20px; }
+    .row-controls button { width: 44px; flex-basis: 44px; }
+    .clip-field { height: 44px; }
+    .clip-field input { font-size: 16px; }
+    .clip-handle { width: 12px; }
+    .clip-handle::before { inset: 0 -10px; }
+  }
+  @media (max-width: 740px) {
+    #clearText {
+      top: 7px;
+      left: 7px;
+      right: auto;
+      transform: none;
+      z-index: 2;
+    }
+    #clearText:not(:disabled):active { transform: scale(0.97); }
+    form.has-input #url { padding-left: 48px; }
+  }
+  @media (pointer: coarse) and (max-width: 740px) {
+    #clearText { top: 6px; left: 6px; }
+    form.has-input #url { padding-left: 52px; }
   }
   @media (max-width: 620px) {
-    main { width: calc(100% - 40px); top: 44svh; }
+    main { width: calc(100% - 32px); top: 44svh; }
     .brand { bottom: calc(100% + 26px); }
     .brand::before { width: 180px; height: 180px; }
     .logo { width: 92px; }
+    form { padding: 6px; }
     form.has-input { flex-wrap: wrap; }
     form.has-input #url {
       flex-basis: 100%;
       min-height: 44px;
     }
     form.has-input #soundcloudLimit {
-      flex: 0 0 64px;
-      min-height: 44px;
+      flex: 0 0 70px;
+      height: 44px;
       font-size: 16px;
     }
-    form.has-input button { flex: 1; padding-inline: 10px; }
-    .job-top { flex-direction: column; gap: 8px; }
+    form.has-input button { flex: 1; height: 44px; padding-inline: 10px; }
+    form.has-input #download { flex: 0 0 56px; width: 56px; }
+    .job-top { flex-direction: column; gap: 10px; }
     .row-controls { align-self: flex-end; }
     .input-clip-panel,
-    .compress-panel { padding: 10px; }
-    .clip-field { flex: 1; }
-    .clip-field input { width: 100%; flex-basis: auto; min-width: 0; font-size: 16px; }
+    .compress-panel { padding: 12px; }
+    .clip-field { flex: 1 1 130px; }
+    .clip-field input { width: 100%; flex: 1 1 auto; min-width: 0; font-size: 16px; }
     .clear-clip { margin-left: 0; }
-    .queue { max-height: calc(56svh - 92px); }
+    .clip-panel .clear-clip,
+    .clip-panel .preview-clip,
+    .clip-panel .download-clip { flex: 1 1 auto; }
+    .queue { max-height: max(0px, calc(var(--below-form, 56svh) - 54px)); }
   }
-  @media (max-height: 600px) {
+  @media (max-height: 680px) {
     main { position: relative; top: auto; left: auto; transform: none; margin: 148px auto 32px; }
+    .input-clip-panel,
+    .compress-panel,
+    main:has(.jobs:not(:empty)) .input-clip-panel,
+    main:has(.jobs:not(:empty)) .compress-panel { max-height: none; overflow-y: visible; }
     .queue,
     .input-wrap.input-clip-open ~ .queue,
     .input-wrap.compress-open ~ .queue { max-height: none; padding-bottom: 32px; }
@@ -876,19 +1183,23 @@
     <img class="logo" src="/logo-hd.png?v=sibyl2" width="768" height="768" alt="">
   </header>
   <div class="input-wrap">
-    <button id="clearText" type="button" title="clear text" aria-label="clear text" hidden disabled data-icon="close"></button>
+    <button id="clearText" type="button" data-tip="Clear URL" aria-label="clear text" hidden disabled data-icon="close"></button>
     <form id="form">
-      <input id="url" type="text" aria-label="media URL" autofocus spellcheck="false">
-      <input id="soundcloudLimit" type="number" min="1" max="500" step="1" inputmode="numeric" placeholder="max" title="max SoundCloud tracks (1-500, blank for all)" aria-label="max SoundCloud tracks" hidden disabled>
-      <button id="add" type="button" hidden disabled aria-label="add to queue" data-icon="add"></button>
-      <button id="clipInput" type="button" hidden disabled aria-label="edit clip" aria-expanded="false" aria-controls="inputClipPanel" data-icon="clip"></button>
-      <button id="quality" type="button" hidden disabled title="original quality (up to 4K)" aria-label="original quality, up to 4K" aria-pressed="false" data-icon="quality"></button>
-      <button id="compress" type="button" title="compress file" aria-label="compress file" aria-expanded="false" aria-controls="compressPanel" data-icon="compress"></button>
-      <button id="download" type="submit" aria-label="download" disabled data-icon="download"></button>
+      <input id="url" type="text" aria-label="media URL" autocomplete="off" autocorrect="off" autocapitalize="off" spellcheck="false" data-1p-ignore data-lpignore="true">
+      <input id="soundcloudLimit" type="number" min="1" max="500" step="1" inputmode="numeric" placeholder="max" data-tip="Max SoundCloud tracks (1-500)" aria-label="max SoundCloud tracks" autocomplete="off" data-1p-ignore data-lpignore="true" hidden disabled>
+      <button id="add" type="button" hidden disabled data-tip="Add to queue" aria-label="add to queue" data-icon="add"></button>
+      <button id="clipInput" type="button" hidden disabled data-tip="Trim clip range" aria-label="edit clip" aria-expanded="false" aria-controls="inputClipPanel" data-icon="clip"></button>
+      <button id="quality" type="button" hidden disabled data-tip="Original quality (up to 4K)" aria-label="original quality, up to 4K" aria-pressed="false" data-icon="quality"></button>
+      <button id="compress" type="button" data-tip="Compress local video or audio" aria-label="compress file" aria-expanded="false" aria-controls="compressPanel" data-icon="compress"></button>
+      <button id="download" type="submit" data-tip="Start download" aria-label="download" disabled data-icon="download"></button>
       <span class="horizon-scan" aria-hidden="true"></span>
     </form>
     <input id="compressFile" type="file" accept="video/*,audio/*" multiple hidden tabindex="-1" aria-hidden="true">
     <div id="compressPanel" class="compress-panel" hidden>
+      <div class="panel-head">
+        <span class="panel-title">compress file</span>
+        <button id="compressClose" class="panel-close" type="button" aria-label="close compress panel" data-icon="close"><span class="keycap" aria-hidden="true">esc</span></button>
+      </div>
       <div class="compress-row">
         <span class="compress-label">quality</span>
         <div class="compress-opts" role="group" aria-label="compression quality">
@@ -912,20 +1223,24 @@
           <button class="compress-opt" type="button" aria-pressed="false" data-compress-key="codec" data-compress-value="h265">h.265</button>
         </div>
       </div>
-      <button id="compressChoose" class="compress-drop" type="button">choose or drop video / audio</button>
+      <button id="compressChoose" class="compress-drop" type="button" data-icon="upload"><span class="btn-label">choose or drop video / audio</span></button>
     </div>
     <div id="inputClipPanel" class="clip-panel input-clip-panel" hidden>
+      <div class="panel-head">
+        <span class="panel-title">clip range</span>
+        <button id="inputClipClose" class="panel-close" type="button" aria-label="close clip panel" data-icon="close"><span class="keycap" aria-hidden="true">esc</span></button>
+      </div>
       <label class="clip-field">
         <span>start</span>
-        <input id="inputClipStart" name="input-clip-start" type="text" aria-label="clip start time">
+        <input id="inputClipStart" name="input-clip-start" type="text" placeholder="0:00" autocomplete="off" spellcheck="false" data-1p-ignore data-lpignore="true" aria-label="clip start time">
       </label>
       <label class="clip-field">
         <span>end</span>
-        <input id="inputClipEnd" name="input-clip-end" type="text" aria-label="clip end time">
+        <input id="inputClipEnd" name="input-clip-end" type="text" placeholder="--:--" autocomplete="off" spellcheck="false" data-1p-ignore data-lpignore="true" aria-label="clip end time">
       </label>
-      <button id="inputClipClear" class="clear-clip" type="button" disabled aria-label="reset clip" data-icon="reset"></button>
-      <button id="inputClipPreview" class="preview-clip" type="button" disabled aria-label="preview clip" data-icon="play"></button>
-      <button id="inputClipDownload" class="preview-clip" type="button" disabled aria-label="download clip" data-icon="download"></button>
+      <button id="inputClipClear" class="clear-clip" type="button" disabled aria-label="reset clip" data-icon="reset"><span class="btn-label">reset</span></button>
+      <button id="inputClipPreview" class="preview-clip" type="button" disabled aria-label="preview clip" data-icon="play"><span class="btn-label">preview</span></button>
+      <button id="inputClipDownload" class="download-clip" type="button" disabled aria-label="download clip" data-icon="download"><span class="btn-label">clip</span></button>
       <div id="inputClipTrack"></div>
       <div id="inputClipPreviewPanel"></div>
     </div>
@@ -934,8 +1249,8 @@
   <div class="queue">
     <div id="jobs" class="jobs"></div>
     <div class="list-actions">
-      <button id="cancel" type="button" hidden aria-label="cancel downloads" data-icon="stop"></button>
-      <button id="clear" type="button" hidden aria-label="clear queue" data-icon="clear"></button>
+      <button id="cancel" type="button" hidden aria-label="cancel downloads" data-icon="stop"><span class="btn-label">cancel</span></button>
+      <button id="clear" type="button" hidden aria-label="clear queue" data-icon="clear"><span class="btn-label">clear</span></button>
     </div>
   </div>
 </main>
@@ -968,44 +1283,164 @@
   const compressChooseButton = document.getElementById('compressChoose');
   const cancelButton = document.getElementById('cancel');
   const clearButton = document.getElementById('clear');
+  const inputClipCloseButton = document.getElementById('inputClipClose');
+  const compressCloseButton = document.getElementById('compressClose');
   const jobsList = document.getElementById('jobs');
   const statusLine = document.getElementById('status');
 
   const CONTROL_ICONS = {
-    close: 'M5 5 15 15 M15 5 5 15',
+    close: 'M5.5 5.5 14.5 14.5 M14.5 5.5 5.5 14.5',
     add: 'M10 4v12 M4 10h12',
     minus: 'M4 10h12',
-    download: 'M10 3v9 M6 8l4 4 4-4 M4 13v4h12v-4',
-    compress: 'M3 3l5 5 M4 8h4V4 M17 17l-5-5 M16 12h-4v4',
-    quality: 'M3 5v6h5 M7 5v10 M11 5v10 M17 5l-6 5 6 5',
-    clip: 'M3 3h4v4H3z M3 13h4v4H3z M7 7l10 10 M7 13 17 3',
-    reset: 'M4 8V4 M4 8h4 M4 8l4-4h5l4 4v5l-4 4H7l-3-3',
-    play: 'M6 3l10 7-10 7z',
-    stop: 'M5 5h10v10H5z',
-    clear: 'M3 5h14 M8 5V3h4v2 M5 5v12h10V5 M8 8v6 M12 8v6',
+    download: 'M10 3v9.5 M6 8.5l4 4 4-4 M4 14v3h12v-3',
+    upload: 'M10 12.5V3.5 M6 7.5l4-4 4 4 M4 14v3h12v-3',
+    compress: 'M3 3l5 5 M3 8h5V3 M17 17l-5-5 M17 12h-5v5',
+    quality: 'M2.5 5.5v5h5.5 M6.5 5.5v9 M11.5 5.5v9 M17.5 5.5l-5.5 4.5 5.5 4.5',
+    clip: 'M4 4h4v4H4z M4 12h4v4H4z M8 8l8 8 M8 12l8-8',
+    reset: 'M4 8.5V4 M4 8.5h4.5 M4.5 8.5l3.5-3.5h5l3.5 3.5v4l-3.5 3.5H7.5l-3-3',
+    play: 'M7 4l9 6-9 6z',
+    stop: 'M5.5 5.5h9v9h-9z',
+    clear: 'M3.5 5.5h13 M8 5.5V3.5h4v2 M5.5 5.5v11h9v-11 M8.5 8.5v5 M11.5 8.5v5',
   };
 
   function setButtonIcon(button, name) {
-    if (button.dataset.icon === name && button.firstElementChild) return;
+    const existing = button.querySelector(':scope > .control-icon');
+    if (button.dataset.icon === name && existing) return;
     const svg = document.createElementNS('http://www.w3.org/2000/svg', 'svg');
     svg.setAttribute('viewBox', '0 0 20 20');
     svg.setAttribute('class', 'control-icon');
     svg.setAttribute('fill', 'none');
     svg.setAttribute('stroke', 'currentColor');
-    svg.setAttribute('stroke-width', '1.4');
+    svg.setAttribute('stroke-width', '1.65');
     svg.setAttribute('stroke-linecap', 'square');
     svg.setAttribute('stroke-linejoin', 'miter');
     svg.setAttribute('aria-hidden', 'true');
     const path = document.createElementNS('http://www.w3.org/2000/svg', 'path');
     path.setAttribute('d', CONTROL_ICONS[name]);
     svg.append(path);
-    button.replaceChildren(svg);
+    if (existing) existing.replaceWith(svg);
+    else button.prepend(svg);
     button.dataset.icon = name;
+  }
+
+  function setButtonLabel(button, text) {
+    let label = button.querySelector(':scope > .btn-label');
+    if (!label) {
+      label = document.createElement('span');
+      label.className = 'btn-label';
+      button.append(label);
+    }
+    label.textContent = text;
   }
 
   document.querySelectorAll('button[data-icon]').forEach((button) => {
     setButtonIcon(button, button.dataset.icon);
   });
+
+  // Shared Pivot-style floating tooltip with warm-state handoff between controls.
+  const TIP_OPEN_DELAY_MS = 280;
+  const TIP_WARM_WINDOW_MS = 300;
+  const uiTip = document.createElement('div');
+  uiTip.className = 'ui-tip';
+  uiTip.setAttribute('role', 'tooltip');
+  uiTip.hidden = true;
+  document.body.append(uiTip);
+  let tipTarget = null;
+  let tipOpenTimer = null;
+  let tipWarmUntil = 0;
+
+  function placeTip(anchor) {
+    const rect = anchor.getBoundingClientRect();
+    const tipRect = uiTip.getBoundingClientRect();
+    const gap = 8;
+    let top = rect.top - tipRect.height - gap;
+    if (top < 6) top = rect.bottom + gap;
+    const left = Math.min(
+      Math.max(rect.left + rect.width / 2 - tipRect.width / 2, 8),
+      window.innerWidth - tipRect.width - 8,
+    );
+    uiTip.style.left = Math.round(left) + 'px';
+    uiTip.style.top = Math.round(top) + 'px';
+  }
+
+  function hideTipNow() {
+    if (tipOpenTimer) {
+      clearTimeout(tipOpenTimer);
+      tipOpenTimer = null;
+    }
+    if (!uiTip.hidden) {
+      uiTip.hidden = true;
+      tipWarmUntil = Date.now() + TIP_WARM_WINDOW_MS;
+    }
+    tipTarget = null;
+  }
+
+  function setTip(anchor, text) {
+    anchor.dataset.tip = text;
+    if (tipTarget === anchor && !uiTip.hidden) {
+      uiTip.textContent = text;
+      placeTip(anchor);
+    }
+  }
+
+  function showTipFor(anchor, immediate = false) {
+    const text = anchor?.dataset?.tip;
+    if (!text || anchor.hidden) {
+      hideTipNow();
+      return;
+    }
+    if (tipTarget === anchor && !uiTip.hidden) {
+      uiTip.textContent = text;
+      placeTip(anchor);
+      return;
+    }
+    if (tipOpenTimer) {
+      clearTimeout(tipOpenTimer);
+      tipOpenTimer = null;
+    }
+    tipTarget = anchor;
+    const reveal = () => {
+      tipOpenTimer = null;
+      if (tipTarget !== anchor || !anchor.isConnected || anchor.hidden) return;
+      const latest = anchor.dataset.tip;
+      if (!latest) return;
+      uiTip.textContent = latest;
+      uiTip.hidden = false;
+      placeTip(anchor);
+    };
+    if (immediate || !uiTip.hidden || Date.now() < tipWarmUntil) {
+      reveal();
+    } else {
+      tipOpenTimer = window.setTimeout(reveal, TIP_OPEN_DELAY_MS);
+    }
+  }
+
+  document.addEventListener('pointerover', (event) => {
+    if (event.pointerType === 'touch') return;
+    const anchor = event.target?.closest?.('[data-tip]');
+    if (!anchor) return;
+    if (anchor === tipTarget) return;
+    showTipFor(anchor, false);
+  });
+  document.addEventListener('pointerout', (event) => {
+    if (!tipTarget) return;
+    const next = event.relatedTarget?.closest?.('[data-tip]');
+    if (next === tipTarget) return;
+    hideTipNow();
+  });
+  document.addEventListener('focusin', (event) => {
+    const anchor = event.target?.closest?.('[data-tip]');
+    if (!anchor || !anchor.matches?.(':focus-visible')) return;
+    showTipFor(anchor, true);
+  });
+  document.addEventListener('focusout', () => {
+    hideTipNow();
+  });
+  document.addEventListener('pointerdown', () => {
+    hideTipNow();
+  });
+  window.addEventListener('scroll', hideTipNow, true);
+  window.addEventListener('resize', hideTipNow);
 
   let nextLocalId = 1;
   let groupRunning = false;
@@ -1052,13 +1487,17 @@
   const items = [];
 
   function syncFloatingPanelHeight() {
+    const belowForm = Math.max(0, Math.floor(window.innerHeight - form.getBoundingClientRect().bottom));
+    main.style.setProperty('--below-form', belowForm + 'px');
     const clipHeight = inputClipPanel.hidden ? 0 : inputClipPanel.getBoundingClientRect().height;
     const compressHeight = compressPanel.hidden ? 0 : compressPanel.getBoundingClientRect().height;
     main.style.setProperty('--input-clip-height', Math.max(clipHeight, compressHeight) + 'px');
   }
   const inputClipResizeObserver = new ResizeObserver(syncFloatingPanelHeight);
+  inputClipResizeObserver.observe(form);
   inputClipResizeObserver.observe(inputClipPanel);
   inputClipResizeObserver.observe(compressPanel);
+  window.addEventListener('resize', syncFloatingPanelHeight);
 
   function updateCompressMenu() {
     compressPanel.hidden = !compressOpen;
@@ -1084,6 +1523,10 @@
   function updateQualityButton() {
     qualityButton.classList.toggle('active', originalQuality);
     qualityButton.setAttribute('aria-pressed', String(originalQuality));
+    setTip(
+      qualityButton,
+      originalQuality ? 'Original quality (4K on)' : 'Original quality (up to 4K)',
+    );
   }
 
   function setStatus(text, isError = false) {
@@ -1152,14 +1595,17 @@
       clipEnd: inputClipEnd.value,
       duration: inputClipDuration,
     });
-    clipInputButton.classList.toggle('active', hasInputClipText());
+    clipInputButton.classList.toggle('active', hasInputClipText() || showPanel);
     inputClipClear.disabled = !hasInputClipText();
     inputClipPreviewButton.disabled = !showPanel || !hasInputClipText() || !inputClip.ok;
+    inputClipPreviewButton.classList.toggle('active', inputClipPreviewOpen);
     inputClipDownloadButton.disabled = !showPanel || !hasInput || !hasInputClipText() || !inputClip.ok || groupRunning || activeCount() >= MAX_ACTIVE_JOBS;
     setButtonIcon(inputClipPreviewButton, inputClipPreviewOpen ? 'close' : 'play');
+    setButtonLabel(inputClipPreviewButton, inputClipPreviewOpen ? 'hide' : 'preview');
     inputClipPreviewButton.setAttribute('aria-label', inputClipPreviewOpen ? 'hide preview' : 'preview clip');
     renderInputClipTrack(showPanel);
     renderInputClipPreview(showPanel);
+    syncFloatingPanelHeight();
   }
 
   function clearClipValidation(item) {
@@ -1448,6 +1894,12 @@
     soundcloudLimitInput.disabled = !hasSoundCloud || inputResolving;
     downloadButton.disabled = inputResolving || (!hasInput && !hasQueuedOrCanceled);
     downloadButton.classList.toggle('ready', !downloadButton.disabled);
+    setTip(
+      downloadButton,
+      downloadButton.disabled
+        ? 'Paste a URL to download'
+        : (!hasInput && queuedCount() === 0 && restartableCount() > 0 ? 'Retry downloads' : 'Start download'),
+    );
   }
 
   function isIndeterminateLoading(item) {
@@ -1635,9 +2087,9 @@
   }
 
   function singleDownloadTitle(active) {
-    if (groupRunning) return 'group download active';
-    if (active >= MAX_ACTIVE_JOBS) return 'max active downloads';
-    return 'download this';
+    if (groupRunning) return 'Group download active';
+    if (active >= MAX_ACTIVE_JOBS) return 'Max active downloads';
+    return 'Download this';
   }
 
   function downloadOneLabel(item) {
@@ -1958,21 +2410,21 @@
     zoomOut.type = 'button';
     zoomOut.className = 'preview-clip clip-zoom';
     setButtonIcon(zoomOut, 'minus');
-    zoomOut.title = 'zoom out';
+    zoomOut.dataset.tip = 'Zoom out';
     zoomOut.setAttribute('aria-label', 'zoom out');
 
     const zoomFit = document.createElement('button');
     zoomFit.type = 'button';
     zoomFit.className = 'preview-clip clip-zoom';
-    setButtonIcon(zoomFit, 'reset');
-    zoomFit.title = 'fit selection';
+    setButtonLabel(zoomFit, 'fit');
+    zoomFit.dataset.tip = 'Fit selection';
     zoomFit.setAttribute('aria-label', 'fit selection');
 
     const zoomIn = document.createElement('button');
     zoomIn.type = 'button';
     zoomIn.className = 'preview-clip clip-zoom';
     setButtonIcon(zoomIn, 'add');
-    zoomIn.title = 'zoom in';
+    zoomIn.dataset.tip = 'Zoom in';
     zoomIn.setAttribute('aria-label', 'zoom in');
 
     zoomControls.append(zoomOut, zoomFit, zoomIn);
@@ -2433,6 +2885,11 @@
     const startInput = document.createElement('input');
     startInput.type = 'text';
     startInput.name = 'clip-start';
+    startInput.placeholder = '0:00';
+    startInput.autocomplete = 'off';
+    startInput.spellcheck = false;
+    startInput.setAttribute('data-1p-ignore', '');
+    startInput.setAttribute('data-lpignore', 'true');
     startInput.dataset.clipField = 'start';
     startInput.value = item.clipStart;
     startInput.disabled = !canEditClip(item);
@@ -2445,6 +2902,7 @@
         renderAndRestoreClipFocus(item, 'start', startInput.selectionStart, startInput.selectionEnd);
       } else if (canEditClip(item)) {
         refreshTrack();
+        clearClip.disabled = !hasClipText(item);
         previewClip.disabled = !canPreviewClipNow(item);
         clipDownload.disabled = !canDownloadClipNow(item);
         scheduleRowPreviewReplay();
@@ -2461,6 +2919,11 @@
     const endInput = document.createElement('input');
     endInput.type = 'text';
     endInput.name = 'clip-end';
+    endInput.placeholder = '--:--';
+    endInput.autocomplete = 'off';
+    endInput.spellcheck = false;
+    endInput.setAttribute('data-1p-ignore', '');
+    endInput.setAttribute('data-lpignore', 'true');
     endInput.dataset.clipField = 'end';
     endInput.value = item.clipEnd;
     endInput.disabled = !canEditClip(item);
@@ -2473,6 +2936,7 @@
         renderAndRestoreClipFocus(item, 'end', endInput.selectionStart, endInput.selectionEnd);
       } else if (canEditClip(item)) {
         refreshTrack();
+        clearClip.disabled = !hasClipText(item);
         previewClip.disabled = !canPreviewClipNow(item);
         clipDownload.disabled = !canDownloadClipNow(item);
         scheduleRowPreviewReplay();
@@ -2486,8 +2950,8 @@
     clearClip.type = 'button';
     clearClip.className = 'clear-clip';
     setButtonIcon(clearClip, 'reset');
+    setButtonLabel(clearClip, 'reset');
     clearClip.setAttribute('aria-label', 'reset clip');
-    clearClip.title = 'reset clip';
     clearClip.disabled = !canEditClip(item) || !hasClipText(item);
     clearClip.addEventListener('click', () => {
       item.clipStart = '';
@@ -2504,9 +2968,10 @@
     const previewClip = document.createElement('button');
     previewClip.type = 'button';
     previewClip.className = 'preview-clip';
+    previewClip.classList.toggle('active', item.clipPreviewOpen);
     setButtonIcon(previewClip, item.clipPreviewOpen ? 'close' : 'play');
+    setButtonLabel(previewClip, item.clipPreviewOpen ? 'hide' : 'preview');
     previewClip.setAttribute('aria-label', item.clipPreviewOpen ? 'hide preview' : 'preview clip');
-    previewClip.title = 'preview this clip';
     previewClip.disabled = !canPreviewClipNow(item);
     previewClip.addEventListener('click', () => {
       const clip = clipPayload(item);
@@ -2529,10 +2994,10 @@
 
     const clipDownload = document.createElement('button');
     clipDownload.type = 'button';
-    clipDownload.className = 'preview-clip';
+    clipDownload.className = 'download-clip';
     setButtonIcon(clipDownload, 'download');
+    setButtonLabel(clipDownload, 'clip');
     clipDownload.setAttribute('aria-label', 'download clip');
-    clipDownload.title = 'download this clip';
     clipDownload.disabled = !canDownloadClipNow(item);
     clipDownload.addEventListener('click', () => {
       const clip = clipPayload(item);
@@ -2566,6 +3031,7 @@
         startInput.value = start;
         endInput.value = end;
         clearClipValidation(item);
+        clearClip.disabled = !hasClipText(item);
         previewClip.disabled = !canPreviewClipNow(item);
         clipDownload.disabled = !canDownloadClipNow(item);
         refreshClipTag(item);
@@ -2685,10 +3151,11 @@
       const clipToggle = document.createElement('button');
       clipToggle.type = 'button';
       clipToggle.className = 'clip-toggle';
-      clipToggle.classList.toggle('active', hasClipText(item));
+      clipToggle.classList.toggle('active', hasClipText(item) || Boolean(item.clipOpen));
       setButtonIcon(clipToggle, 'clip');
-      clipToggle.title = hasClipText(item) ? 'edit clip' : 'set clip';
+      clipToggle.dataset.tip = hasClipText(item) ? 'Edit clip range' : 'Trim clip';
       clipToggle.disabled = !canEditClip(item);
+      clipToggle.setAttribute('aria-expanded', String(Boolean(item.clipOpen)));
       clipToggle.setAttribute('aria-label', hasClipText(item) ? 'edit clip' : 'set clip');
       clipToggle.addEventListener('click', () => {
         item.clipOpen = !item.clipOpen;
@@ -2703,7 +3170,7 @@
       downloadOne.type = 'button';
       downloadOne.className = 'download-one';
       setButtonIcon(downloadOne, 'download');
-      downloadOne.title = singleDownloadTitle(active);
+      if (item.status !== 'complete') downloadOne.dataset.tip = singleDownloadTitle(active);
       downloadOne.disabled = !canStartSingleDownload(item, active);
       downloadOne.setAttribute('aria-label', downloadOneLabel(item));
       downloadOne.addEventListener('click', () => startSingleItem(item));
@@ -2713,7 +3180,9 @@
       remove.className = 'remove-job';
       remove.classList.toggle('cancel-active', isActive(item));
       setButtonIcon(remove, 'close');
-      remove.title = isActive(item) ? 'cancel this download' : 'remove';
+      remove.dataset.tip = isActive(item)
+        ? 'Cancel download'
+        : (item.status === 'complete' ? 'Dismiss' : 'Remove from queue');
       remove.setAttribute('aria-label', isActive(item) ? 'cancel this download' : 'remove queued item');
       remove.addEventListener('click', () => removeItem(item));
 
@@ -3751,11 +4220,41 @@
   window.addEventListener('pointerup', endClipDrag);
   window.addEventListener('pointercancel', endClipDrag);
 
+  compressCloseButton.addEventListener('click', () => {
+    compressOpen = false;
+    updateCompressMenu();
+    compressButton.focus();
+  });
+
+  inputClipCloseButton.addEventListener('click', () => {
+    inputClipOpen = false;
+    updateControls();
+    clipInputButton.focus();
+  });
+
+  document.addEventListener('click', (event) => {
+    if (
+      compressOpen &&
+      !compressPanel.contains(event.target) &&
+      !compressButton.contains(event.target) &&
+      event.target !== compressFileInput
+    ) {
+      compressOpen = false;
+      updateCompressMenu();
+    }
+  });
+
   window.addEventListener('keydown', (event) => {
-    if (event.key === 'Escape' && compressOpen) {
+    if (event.key !== 'Escape') return;
+    hideTipNow();
+    if (compressOpen) {
       compressOpen = false;
       updateCompressMenu();
       compressButton.focus();
+    } else if (inputClipOpen) {
+      inputClipOpen = false;
+      updateControls();
+      clipInputButton.focus();
     }
   });
 
@@ -3775,6 +4274,9 @@
   });
   updateQualityButton();
   render();
+  if (window.matchMedia('(hover: hover) and (pointer: fine)').matches) {
+    urlInput.focus();
+  }
 </script>
 </body>
 </html>
