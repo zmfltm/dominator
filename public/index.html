@@ -584,6 +584,11 @@
     left: 0;
     right: 0;
     z-index: var(--z-panel);
+    max-height: max(120px, calc(var(--below-form, 50svh) - 24px));
+    overflow-y: auto;
+    overscroll-behavior: contain;
+    scrollbar-width: thin;
+    scrollbar-color: var(--line) transparent;
     border: 1px solid var(--line);
     padding: 14px;
     box-shadow: var(--shadow-float);
@@ -661,8 +666,12 @@
   }
   .input-wrap.input-clip-open ~ .queue,
   .input-wrap.compress-open ~ .queue {
-    top: calc(100% + var(--input-clip-height, 0px) + 56px);
-    max-height: max(160px, calc(50svh - var(--input-clip-height, 0px) - 114px));
+    top: calc(100% + var(--input-clip-height, 0px) + 28px);
+    max-height: max(0px, calc(var(--below-form, 50svh) - var(--input-clip-height, 0px) - 40px));
+  }
+  main:has(.jobs:not(:empty)) .input-clip-panel,
+  main:has(.jobs:not(:empty)) .compress-panel {
+    max-height: max(116px, calc(var(--below-form, 50svh) - 180px));
   }
   .clip-field {
     display: inline-flex;
@@ -1138,7 +1147,7 @@
       font-size: 16px;
     }
     form.has-input button { flex: 1; height: 44px; padding-inline: 10px; }
-    form.has-input #download { flex: 1.35; width: auto; }
+    form.has-input #download { flex: 0 0 56px; width: 56px; }
     .job-top { flex-direction: column; gap: 10px; }
     .row-controls { align-self: flex-end; }
     .input-clip-panel,
@@ -1149,10 +1158,14 @@
     .clip-panel .clear-clip,
     .clip-panel .preview-clip,
     .clip-panel .download-clip { flex: 1 1 auto; }
-    .queue { max-height: calc(56svh - 96px); }
+    .queue { max-height: max(0px, calc(var(--below-form, 56svh) - 54px)); }
   }
-  @media (max-height: 600px) {
+  @media (max-height: 680px) {
     main { position: relative; top: auto; left: auto; transform: none; margin: 148px auto 32px; }
+    .input-clip-panel,
+    .compress-panel,
+    main:has(.jobs:not(:empty)) .input-clip-panel,
+    main:has(.jobs:not(:empty)) .compress-panel { max-height: none; overflow-y: visible; }
     .queue,
     .input-wrap.input-clip-open ~ .queue,
     .input-wrap.compress-open ~ .queue { max-height: none; padding-bottom: 32px; }
@@ -1362,6 +1375,14 @@
     tipTarget = null;
   }
 
+  function setTip(anchor, text) {
+    anchor.dataset.tip = text;
+    if (tipTarget === anchor && !uiTip.hidden) {
+      uiTip.textContent = text;
+      placeTip(anchor);
+    }
+  }
+
   function showTipFor(anchor, immediate = false) {
     const text = anchor?.dataset?.tip;
     if (!text || anchor.hidden) {
@@ -1466,13 +1487,17 @@
   const items = [];
 
   function syncFloatingPanelHeight() {
+    const belowForm = Math.max(0, Math.floor(window.innerHeight - form.getBoundingClientRect().bottom));
+    main.style.setProperty('--below-form', belowForm + 'px');
     const clipHeight = inputClipPanel.hidden ? 0 : inputClipPanel.getBoundingClientRect().height;
     const compressHeight = compressPanel.hidden ? 0 : compressPanel.getBoundingClientRect().height;
     main.style.setProperty('--input-clip-height', Math.max(clipHeight, compressHeight) + 'px');
   }
   const inputClipResizeObserver = new ResizeObserver(syncFloatingPanelHeight);
+  inputClipResizeObserver.observe(form);
   inputClipResizeObserver.observe(inputClipPanel);
   inputClipResizeObserver.observe(compressPanel);
+  window.addEventListener('resize', syncFloatingPanelHeight);
 
   function updateCompressMenu() {
     compressPanel.hidden = !compressOpen;
@@ -1498,9 +1523,10 @@
   function updateQualityButton() {
     qualityButton.classList.toggle('active', originalQuality);
     qualityButton.setAttribute('aria-pressed', String(originalQuality));
-    qualityButton.dataset.tip = originalQuality
-      ? 'Original quality (4K on)'
-      : 'Original quality (up to 4K)';
+    setTip(
+      qualityButton,
+      originalQuality ? 'Original quality (4K on)' : 'Original quality (up to 4K)',
+    );
   }
 
   function setStatus(text, isError = false) {
@@ -1579,6 +1605,7 @@
     inputClipPreviewButton.setAttribute('aria-label', inputClipPreviewOpen ? 'hide preview' : 'preview clip');
     renderInputClipTrack(showPanel);
     renderInputClipPreview(showPanel);
+    syncFloatingPanelHeight();
   }
 
   function clearClipValidation(item) {
@@ -1867,9 +1894,12 @@
     soundcloudLimitInput.disabled = !hasSoundCloud || inputResolving;
     downloadButton.disabled = inputResolving || (!hasInput && !hasQueuedOrCanceled);
     downloadButton.classList.toggle('ready', !downloadButton.disabled);
-    downloadButton.dataset.tip = downloadButton.disabled
-      ? 'Paste a URL to download'
-      : (!hasInput && queuedCount() === 0 && restartableCount() > 0 ? 'Retry downloads' : 'Start download');
+    setTip(
+      downloadButton,
+      downloadButton.disabled
+        ? 'Paste a URL to download'
+        : (!hasInput && queuedCount() === 0 && restartableCount() > 0 ? 'Retry downloads' : 'Start download'),
+    );
   }
 
   function isIndeterminateLoading(item) {
@@ -4202,8 +4232,13 @@
     clipInputButton.focus();
   });
 
-  document.addEventListener('pointerdown', (event) => {
-    if (compressOpen && !compressPanel.contains(event.target) && !compressButton.contains(event.target)) {
+  document.addEventListener('click', (event) => {
+    if (
+      compressOpen &&
+      !compressPanel.contains(event.target) &&
+      !compressButton.contains(event.target) &&
+      event.target !== compressFileInput
+    ) {
       compressOpen = false;
       updateCompressMenu();
     }
