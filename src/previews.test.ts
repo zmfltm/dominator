@@ -38,6 +38,18 @@ describe('preview args', () => {
     expect(args[args.indexOf('-f') + 1].startsWith('bv*[height<=360][ext=mp4][protocol^=http][vcodec^=avc1]+')).toBe(true);
   });
 
+  it('includes optional auth args before the URL separator', () => {
+    const url = 'https://www.reddit.com/r/videos/comments/abc123/example/';
+    const args = buildPreviewYtDlpArgs(url, '/tmp/dominator-preview-test', {
+      authArgs: ['--cookies', '/tmp/dominator-preview-test/.dominator-reddit-cookies.txt'],
+    });
+
+    expect(args[args.indexOf('--cookies') + 1]).toBe(
+      '/tmp/dominator-preview-test/.dominator-reddit-cookies.txt',
+    );
+    expect(args.slice(-2)).toEqual(['--', url]);
+  });
+
   it('builds a one-row ffmpeg filmstrip filter', () => {
     const args = buildFilmstripFfmpegArgs('/tmp/source.mp4', '/tmp/sprite.jpg', 120);
     const filter = args[args.indexOf('-vf') + 1];

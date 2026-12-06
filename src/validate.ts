@@ -16,6 +16,25 @@ const TWITTER_HOSTS = new Set([
   'www.x.com',
 ]);
 
+const REDDIT_HOSTS = new Set([
+  'reddit.com',
+  'www.reddit.com',
+  'old.reddit.com',
+  'new.reddit.com',
+  'm.reddit.com',
+  'redd.it',
+  'v.redd.it',
+]);
+
+const SOUNDCLOUD_HOSTS = new Set([
+  'soundcloud.com',
+  'www.soundcloud.com',
+  'm.soundcloud.com',
+  'on.soundcloud.com',
+  'api.soundcloud.com',
+  'api-v2.soundcloud.com',
+]);
+
 const ALLOWED_HOSTS = new Set([
   ...YOUTUBE_HOSTS,
   ...DISCORD_ATTACHMENT_HOSTS,
@@ -28,28 +47,8 @@ const ALLOWED_HOSTS = new Set([
   'm.tiktok.com',
   'vm.tiktok.com',
   'vt.tiktok.com',
-  'reddit.com',
-  'www.reddit.com',
-  'old.reddit.com',
-  'new.reddit.com',
-  'm.reddit.com',
-  'redd.it',
-  'v.redd.it',
-  'soundcloud.com',
-  'www.soundcloud.com',
-  'm.soundcloud.com',
-  'on.soundcloud.com',
-  'api.soundcloud.com',
-  'api-v2.soundcloud.com',
-]);
-
-const SOUNDCLOUD_HOSTS = new Set([
-  'soundcloud.com',
-  'www.soundcloud.com',
-  'm.soundcloud.com',
-  'on.soundcloud.com',
-  'api.soundcloud.com',
-  'api-v2.soundcloud.com',
+  ...REDDIT_HOSTS,
+  ...SOUNDCLOUD_HOSTS,
 ]);
 
 export type Format = 'mp4' | 'original' | 'mp3' | 'audio';
@@ -159,6 +158,18 @@ export function isTwitterUrl(value: string): boolean {
     return (
       (parsed.protocol === 'https:' || parsed.protocol === 'http:') &&
       TWITTER_HOSTS.has(parsed.hostname)
+    );
+  } catch {
+    return false;
+  }
+}
+
+export function isRedditUrl(value: string): boolean {
+  try {
+    const parsed = new URL(value);
+    return (
+      (parsed.protocol === 'https:' || parsed.protocol === 'http:') &&
+      REDDIT_HOSTS.has(parsed.hostname)
     );
   } catch {
     return false;

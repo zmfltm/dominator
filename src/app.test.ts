@@ -355,6 +355,39 @@ describe('POST /api/compress', () => {
   });
 });
 
+describe('Reddit cookie file errors', () => {
+  it('returns structured guidance when DOMINATOR_REDDIT_COOKIES_FILE cannot be read', async () => {
+    const previous = process.env.DOMINATOR_REDDIT_COOKIES_FILE;
+    const missing = '/tmp/dominator-missing-reddit-cookies.txt';
+    process.env.DOMINATOR_REDDIT_COOKIES_FILE = missing;
+    try {
+      const redditUrl = 'https://www.reddit.com/r/videos/comments/abc123/example/';
+      const metaRes = await request('/api/metadata', {
+        method: 'POST',
+        headers: { 'content-type': 'application/json' },
+        body: JSON.stringify({ url: redditUrl }),
+      });
+      expect(metaRes.status).toBe(500);
+      const metaBody = await metaRes.json();
+      expect(metaBody.error).toBe(
+        'could not read DOMINATOR_REDDIT_COOKIES_FILE; check the file path and permissions',
+      );
+      expect(metaBody.error).not.toContain(missing);
+
+      const jobRes = await postJob(JSON.stringify({ url: redditUrl, format: 'mp4' }));
+      expect(jobRes.status).toBe(500);
+      const jobBody = await jobRes.json();
+      expect(jobBody.error).toBe(
+        'could not read DOMINATOR_REDDIT_COOKIES_FILE; check the file path and permissions',
+      );
+      expect(jobBody.error).not.toContain(missing);
+    } finally {
+      if (previous === undefined) delete process.env.DOMINATOR_REDDIT_COOKIES_FILE;
+      else process.env.DOMINATOR_REDDIT_COOKIES_FILE = previous;
+    }
+  });
+});
+
 describe('static asset cache headers', () => {
   it('sets no-cache on the root page and does not cache missing font 404s', async () => {
     const root = await request('/');

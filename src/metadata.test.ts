@@ -89,6 +89,18 @@ describe('buildMetadataYtDlpArgs', () => {
     expect(args).toContain(`node:${process.execPath}`);
     expect(args).not.toContain('--no-js-runtimes');
   });
+
+  it('includes optional auth args before the URL separator', () => {
+    const url = 'https://www.reddit.com/r/videos/comments/abc123/example/';
+    const args = buildMetadataYtDlpArgs(url, {
+      authArgs: ['--cookies', '/tmp/dominator-test/.dominator-reddit-cookies.txt'],
+    });
+
+    expect(args[args.indexOf('--cookies') + 1]).toBe(
+      '/tmp/dominator-test/.dominator-reddit-cookies.txt',
+    );
+    expect(args.slice(-2)).toEqual(['--', url]);
+  });
 });
 
 describe('extractYtDlpError', () => {

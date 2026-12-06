@@ -33,6 +33,7 @@ import {
   SoundCloudLimitError,
 } from './soundcloud';
 import { isSoundCloudUrl, parseJobRequest } from './validate';
+import { YtDlpAuthError } from './ytdlp';
 
 export const app = new Hono();
 
@@ -130,6 +131,9 @@ app.post('/api/metadata', async (c) => {
   } catch (err) {
     if (err instanceof MetadataError) {
       return c.json({ error: err.message }, 502);
+    }
+    if (err instanceof YtDlpAuthError) {
+      return c.json({ error: err.message }, 500);
     }
     throw err;
   }
@@ -332,6 +336,9 @@ app.post('/api/jobs', async (c) => {
   } catch (err) {
     if (err instanceof JobLimitError) {
       return c.json({ error: err.message }, 429);
+    }
+    if (err instanceof YtDlpAuthError) {
+      return c.json({ error: err.message }, 500);
     }
     throw err;
   }

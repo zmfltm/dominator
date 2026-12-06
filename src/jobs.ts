@@ -21,7 +21,12 @@ import { DETACH_CHILD_PROCESS, signalProcessTree } from './process';
 import { fitFileName } from './filename';
 import { createProgressTracker, type ProgressEvent } from './progress';
 import { isSoundCloudUrl, isTwitterUrl, isYouTubeUrl, type JobRequest } from './validate';
-import { prepareSoundCloudAuthArgs, youtubeExtractorArgs, type PreparedYtDlpAuth } from './ytdlp';
+import {
+  formatYtDlpError,
+  prepareYtDlpAuthArgs,
+  youtubeExtractorArgs,
+  type PreparedYtDlpAuth,
+} from './ytdlp';
 
 export const TEMP_PREFIX = 'dominator-';
 
@@ -510,7 +515,7 @@ export async function startJob(request: JobRequest): Promise<Job> {
     await waitForStartupSweep();
     dir = await mkdtemp(join(tmpdir(), TEMP_PREFIX));
     try {
-      auth = await prepareSoundCloudAuthArgs(request.url, { dir });
+      auth = await prepareYtDlpAuthArgs(request.url, { dir });
     } catch (err) {
       await rm(dir, { recursive: true, force: true }).catch(() => {});
       throw err;
@@ -638,7 +643,13 @@ function spawnDownload(
       }
       await auth.cleanup().catch(() => {});
       if (job.status !== 'running') return;
-      failJob(job, extractError(stderr) ?? `yt-dlp exited with code ${code}`);
+      const extracted = extractError(stderr);
+      failJob(
+        job,
+        extracted
+          ? formatYtDlpError(request.url, extracted, { hasAuth: auth.args.length > 0 })
+          : `yt-dlp exited with code ${code}`,
+      );
       return;
     }
     await auth.cleanup().catch(() => {});
