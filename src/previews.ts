@@ -9,7 +9,7 @@ import { fetchVideoMetadata } from './metadata';
 import { DETACH_CHILD_PROCESS, signalProcessTree } from './process';
 import type { Storyboard } from './storyboard';
 import { isTwitterUrl, isYouTubeUrl } from './validate';
-import { youtubeExtractorArgs } from './ytdlp';
+import { formatYtDlpError, prepareYtDlpAuthArgs, youtubeExtractorArgs } from './ytdlp';
 
 export const PREVIEW_TEMP_PREFIX = 'dominator-preview-';
 export const PREVIEW_TTL_MS = 60 * 60 * 1000;
@@ -108,10 +108,11 @@ function previewFormat(url: string): string {
 export function buildPreviewYtDlpArgs(
   url: string,
   dir: string,
-  options: { fast?: boolean } = {},
+  options: { fast?: boolean; authArgs?: string[] } = {},
 ): string[] {
   return [
     '--ignore-config',
+    ...(options.authArgs ?? []),
     ...youtubeExtractorArgs(url, options),
     '-f',
     previewFormat(url),
@@ -306,14 +307,29 @@ async function fetchPreviewDuration(url: string): Promise<number | undefined> {
 }
 
 async function downloadPreviewVideo(preview: Preview): Promise<string> {
+  const auth = await prepareYtDlpAuthArgs(preview.url, { dir: preview.dir });
   try {
-    await runProcess('yt-dlp', buildPreviewYtDlpArgs(preview.url, preview.dir, { fast: true }), PREVIEW_TIMEOUT_MS);
-  } catch (err) {
-    if (isYouTubeUrl(preview.url) && !(err as Error).message.includes('timed out')) {
-      await runProcess('yt-dlp', buildPreviewYtDlpArgs(preview.url, preview.dir, { fast: false }), PREVIEW_TIMEOUT_MS);
-    } else {
-      throw err;
+    try {
+      await runProcess(
+        'yt-dlp',
+        buildPreviewYtDlpArgs(preview.url, preview.dir, { fast: true, authArgs: auth.args }),
+        PREVIEW_TIMEOUT_MS,
+      );
+    } catch (err) {
+      if (isYouTubeUrl(preview.url) && !(err as Error).message.includes('timed out')) {
+        await runProcess(
+          'yt-dlp',
+          buildPreviewYtDlpArgs(preview.url, preview.dir, { fast: false, authArgs: auth.args }),
+          PREVIEW_TIMEOUT_MS,
+        );
+      } else {
+        throw new Error(formatYtDlpError(preview.url, (err as Error).message, {
+          hasAuth: auth.args.length > 0,
+        }));
+      }
     }
+  } finally {
+    await auth.cleanup().catch(() => {});
   }
   const filePath = await findPreviewInput(preview.dir);
   if (!filePath) throw new Error('yt-dlp produced no preview video');

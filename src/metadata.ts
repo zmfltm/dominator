@@ -2,7 +2,7 @@ import { spawn, type ChildProcess } from 'node:child_process';
 import { DETACH_CHILD_PROCESS, signalProcessTree } from './process';
 import { parseYouTubeStoryboards, type Storyboard } from './storyboard';
 import { isYouTubeUrl } from './validate';
-import { prepareSoundCloudAuthArgs, youtubeExtractorArgs } from './ytdlp';
+import { formatYtDlpError, prepareYtDlpAuthArgs, youtubeExtractorArgs } from './ytdlp';
 
 export const METADATA_TIMEOUT_MS = 15_000;
 export const MAX_RUNNING_METADATA = 7;
@@ -208,7 +208,7 @@ export function buildMetadataYtDlpArgs(
 }
 
 async function runVideoMetadata(url: string, timeoutMs: number, fast: boolean): Promise<VideoMetadata> {
-  const auth = await prepareSoundCloudAuthArgs(url);
+  const auth = await prepareYtDlpAuthArgs(url);
   try {
     return await new Promise<VideoMetadata>((resolve, reject) => {
       const child = spawn('yt-dlp', buildMetadataYtDlpArgs(url, { fast, authArgs: auth.args }), {
@@ -264,7 +264,10 @@ async function runVideoMetadata(url: string, timeoutMs: number, fast: boolean): 
           return;
         }
         if (code !== 0) {
-          const message = extractYtDlpError(stderr) ?? `yt-dlp exited with code ${code}`;
+          const extracted = extractYtDlpError(stderr);
+          const message = extracted
+            ? formatYtDlpError(url, extracted, { hasAuth: auth.args.length > 0 })
+            : `yt-dlp exited with code ${code}`;
           settle(() => reject(new MetadataError(message)));
           return;
         }

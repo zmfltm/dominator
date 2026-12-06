@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { isTwitterUrl, parseJobRequest } from './validate';
+import { isRedditUrl, isTwitterUrl, parseJobRequest } from './validate';
 
 describe('parseJobRequest', () => {
   it('accepts a standard watch URL with mp4', () => {
@@ -260,6 +260,29 @@ describe('parseJobRequest', () => {
     expect(parseJobRequest(null).ok).toBe(false);
     expect(parseJobRequest('hi').ok).toBe(false);
     expect(parseJobRequest(undefined).ok).toBe(false);
+  });
+});
+
+describe('isRedditUrl', () => {
+  it('matches supported Reddit hosts', () => {
+    for (const url of [
+      'https://reddit.com/r/videos/comments/abc123/example/',
+      'https://www.reddit.com/r/videos/comments/abc123/example/',
+      'https://old.reddit.com/r/videos/comments/abc123/example/',
+      'https://new.reddit.com/r/videos/comments/abc123/example/',
+      'https://m.reddit.com/r/videos/comments/abc123/example/',
+      'https://redd.it/abc123',
+      'https://v.redd.it/abc123/DASH_720.mp4',
+    ]) {
+      expect(isRedditUrl(url)).toBe(true);
+    }
+  });
+
+  it('rejects other hosts, lookalikes, and non-http schemes', () => {
+    expect(isRedditUrl('https://youtu.be/dQw4w9WgXcQ')).toBe(false);
+    expect(isRedditUrl('https://reddit.com.evil.example/r/videos')).toBe(false);
+    expect(isRedditUrl('ftp://www.reddit.com/r/videos')).toBe(false);
+    expect(isRedditUrl('not a url')).toBe(false);
   });
 });
 

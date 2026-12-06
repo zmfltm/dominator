@@ -250,6 +250,7 @@ describe('clip args', () => {
     const dir = await mkdtemp(join(tmpdir(), 'dominator-find-'));
     try {
       await writeFile(join(dir, '.dominator-soundcloud-cookies.txt'), 'secret');
+      await writeFile(join(dir, '.dominator-reddit-cookies.txt'), 'secret');
       await writeFile(join(dir, 'track.jpg'), 'thumb');
       await writeFile(join(dir, 'track.wav'), 'audio');
       expect(await findDownloadedFile(dir)).toBe(join(dir, 'track.wav'));

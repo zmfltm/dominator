@@ -1,10 +1,14 @@
 import { mkdtemp, readFile, rm, writeFile } from 'node:fs/promises';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
-import { isSoundCloudUrl, isYouTubeUrl } from './validate';
+import { isRedditUrl, isSoundCloudUrl, isYouTubeUrl } from './validate';
 
 export type SoundCloudAuthConfig =
   | { kind: 'oauth'; token: string }
+  | { kind: 'cookies_file'; path: string }
+  | { kind: 'cookies_from_browser'; browser: string };
+
+export type RedditAuthConfig =
   | { kind: 'cookies_file'; path: string }
   | { kind: 'cookies_from_browser'; browser: string };
 
@@ -19,6 +23,8 @@ const NOOP_AUTH: PreparedYtDlpAuth = {
 };
 
 const SOUNDCLOUD_COOKIE_FILENAME = '.dominator-soundcloud-cookies.txt';
+const REDDIT_COOKIE_FILENAME = '.dominator-reddit-cookies.txt';
+const YT_DLP_COOKIE_HINT = /\.\s*Use --cookies-from-browser or --cookies\b[\s\S]*$/i;
 
 export function youtubeExtractorArgs(
   url: string,
@@ -50,31 +56,34 @@ export function parseSoundCloudAuth(
   return undefined;
 }
 
+export function parseRedditAuth(
+  env: NodeJS.ProcessEnv = process.env,
+): RedditAuthConfig | undefined {
+  const cookiesFile = env.DOMINATOR_REDDIT_COOKIES_FILE?.trim();
+  if (cookiesFile && !/[\r\n\0]/.test(cookiesFile)) {
+    return { kind: 'cookies_file', path: cookiesFile };
+  }
+  const browser = env.DOMINATOR_REDDIT_COOKIES_FROM_BROWSER?.trim();
+  if (browser && !/[\r\n\0]/.test(browser)) {
+    return { kind: 'cookies_from_browser', browser };
+  }
+  return undefined;
+}
+
 export function formatSoundCloudCookieFile(token: string): string {
   return `# Netscape HTTP Cookie File\n.soundcloud.com\tTRUE\t/\tTRUE\t0\toauth_token\t${token}\n`;
 }
 
-export async function prepareSoundCloudAuthArgs(
-  url: string,
-  options: { dir?: string; env?: NodeJS.ProcessEnv } = {},
+async function prepareTempCookieFile(
+  cookieContents: string | Buffer,
+  filename: string,
+  dir?: string,
 ): Promise<PreparedYtDlpAuth> {
-  if (!isSoundCloudUrl(url)) return NOOP_AUTH;
-  const config = parseSoundCloudAuth(options.env);
-  if (!config) return NOOP_AUTH;
-
-  if (config.kind === 'cookies_from_browser') {
-    return { args: ['--cookies-from-browser', config.browser], cleanup: NOOP_AUTH.cleanup };
-  }
-
   // yt-dlp rewrites its --cookies file on exit, so give each invocation its own
   // writable copy instead of mutating a shared or read-only cookies file.
-  const cookieContents = config.kind === 'oauth'
-    ? formatSoundCloudCookieFile(config.token)
-    : await readFile(config.path);
-
   let ownDir: string | undefined;
-  const targetDir = options.dir ?? (ownDir = await mkdtemp(join(tmpdir(), 'dominator-')));
-  const cookiePath = join(targetDir, SOUNDCLOUD_COOKIE_FILENAME);
+  const targetDir = dir ?? (ownDir = await mkdtemp(join(tmpdir(), 'dominator-')));
+  const cookiePath = join(targetDir, filename);
   try {
     await writeFile(cookiePath, cookieContents, { mode: 0o600 });
   } catch (err) {
@@ -95,4 +104,72 @@ export async function prepareSoundCloudAuthArgs(
       }
     },
   };
+}
+
+export async function prepareSoundCloudAuthArgs(
+  url: string,
+  options: { dir?: string; env?: NodeJS.ProcessEnv } = {},
+): Promise<PreparedYtDlpAuth> {
+  if (!isSoundCloudUrl(url)) return NOOP_AUTH;
+  const config = parseSoundCloudAuth(options.env);
+  if (!config) return NOOP_AUTH;
+
+  if (config.kind === 'cookies_from_browser') {
+    return { args: ['--cookies-from-browser', config.browser], cleanup: NOOP_AUTH.cleanup };
+  }
+
+  const cookieContents = config.kind === 'oauth'
+    ? formatSoundCloudCookieFile(config.token)
+    : await readFile(config.path);
+  return prepareTempCookieFile(cookieContents, SOUNDCLOUD_COOKIE_FILENAME, options.dir);
+}
+
+export async function prepareRedditAuthArgs(
+  url: string,
+  options: { dir?: string; env?: NodeJS.ProcessEnv } = {},
+): Promise<PreparedYtDlpAuth> {
+  if (!isRedditUrl(url)) return NOOP_AUTH;
+  const config = parseRedditAuth(options.env);
+  if (!config) return NOOP_AUTH;
+
+  if (config.kind === 'cookies_from_browser') {
+    return { args: ['--cookies-from-browser', config.browser], cleanup: NOOP_AUTH.cleanup };
+  }
+
+  const cookieContents = await readFile(config.path);
+  return prepareTempCookieFile(cookieContents, REDDIT_COOKIE_FILENAME, options.dir);
+}
+
+export async function prepareYtDlpAuthArgs(
+  url: string,
+  options: { dir?: string; env?: NodeJS.ProcessEnv } = {},
+): Promise<PreparedYtDlpAuth> {
+  if (isSoundCloudUrl(url)) return prepareSoundCloudAuthArgs(url, options);
+  if (isRedditUrl(url)) return prepareRedditAuthArgs(url, options);
+  return NOOP_AUTH;
+}
+
+export function formatYtDlpError(
+  url: string,
+  message: string,
+  options: { hasAuth?: boolean } = {},
+): string {
+  if (!isRedditUrl(url)) return message;
+  if (/\baccount authentication is required\b/i.test(message)) {
+    return options.hasAuth
+      ? 'Reddit authentication failed. Make sure DOMINATOR_REDDIT_COOKIES_FILE or DOMINATOR_REDDIT_COOKIES_FROM_BROWSER has a logged-in Reddit session.'
+      : 'Reddit requires authentication. Set DOMINATOR_REDDIT_COOKIES_FILE or DOMINATOR_REDDIT_COOKIES_FROM_BROWSER and restart dominator.';
+  }
+  if (YT_DLP_COOKIE_HINT.test(message)) {
+    const reason = message
+      .replace(YT_DLP_COOKIE_HINT, '')
+      .replace(/^\[Reddit\][^:]*:\s*/i, '')
+      .trim()
+      .replace(/\.$/, '');
+    const guidance = options.hasAuth
+      ? 'Check DOMINATOR_REDDIT_COOKIES_FILE or DOMINATOR_REDDIT_COOKIES_FROM_BROWSER and make sure your Reddit account has access.'
+      : 'Set DOMINATOR_REDDIT_COOKIES_FILE or DOMINATOR_REDDIT_COOKIES_FROM_BROWSER and restart dominator.';
+    return reason ? `${reason}. ${guidance}` : guidance;
+  }
+  return message;
 }
