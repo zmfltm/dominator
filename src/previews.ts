@@ -9,7 +9,7 @@ import { fetchVideoMetadata } from './metadata';
 import { DETACH_CHILD_PROCESS, signalProcessTree } from './process';
 import type { Storyboard } from './storyboard';
 import { isTwitterUrl, isYouTubeUrl } from './validate';
-import { formatYtDlpError, prepareYtDlpAuthArgs, youtubeExtractorArgs } from './ytdlp';
+import { formatYtDlpError, prepareRedditAuthArgs, youtubeExtractorArgs } from './ytdlp';
 
 export const PREVIEW_TEMP_PREFIX = 'dominator-preview-';
 export const PREVIEW_TTL_MS = 60 * 60 * 1000;
@@ -307,7 +307,7 @@ async function fetchPreviewDuration(url: string): Promise<number | undefined> {
 }
 
 async function downloadPreviewVideo(preview: Preview): Promise<string> {
-  const auth = await prepareYtDlpAuthArgs(preview.url, { dir: preview.dir });
+  const auth = await prepareRedditAuthArgs(preview.url, { dir: preview.dir });
   try {
     try {
       await runProcess(

@@ -3,6 +3,7 @@ import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { describe, expect, it } from 'vitest';
 import {
+  filterRedditCookies,
   formatSoundCloudCookieFile,
   formatYtDlpError,
   parseRedditAuth,
@@ -11,6 +12,7 @@ import {
   prepareSoundCloudAuthArgs,
   prepareYtDlpAuthArgs,
   youtubeExtractorArgs,
+  YtDlpAuthError,
 } from './ytdlp';
 
 describe('youtubeExtractorArgs', () => {
@@ -114,27 +116,51 @@ describe('SoundCloud auth', () => {
 });
 
 describe('Reddit auth', () => {
-  it('prefers cookies file over browser cookies and ignores control characters', () => {
+  it('parses DOMINATOR_REDDIT_COOKIES_FILE and ignores control characters', () => {
     expect(parseRedditAuth({
-      DOMINATOR_REDDIT_COOKIES_FILE: '/tmp/reddit-cookies.txt',
-      DOMINATOR_REDDIT_COOKIES_FROM_BROWSER: 'firefox',
+      DOMINATOR_REDDIT_COOKIES_FILE: ' /tmp/reddit-cookies.txt ',
     })).toEqual({ kind: 'cookies_file', path: '/tmp/reddit-cookies.txt' });
 
     expect(parseRedditAuth({
-      DOMINATOR_REDDIT_COOKIES_FROM_BROWSER: 'firefox',
-    })).toEqual({ kind: 'cookies_from_browser', browser: 'firefox' });
-
-    expect(parseRedditAuth({
       DOMINATOR_REDDIT_COOKIES_FILE: '/tmp/bad\npath',
-      DOMINATOR_REDDIT_COOKIES_FROM_BROWSER: 'bad\0browser',
     })).toBeUndefined();
+
+    expect(parseRedditAuth({})).toBeUndefined();
   });
 
-  it('copies a cookies file with 0600 permissions only for Reddit URLs and cleans it up', async () => {
+  it('filters Netscape cookies to Reddit domains including HttpOnly entries', () => {
+    const raw = [
+      '# Netscape HTTP Cookie File',
+      '.reddit.com\tTRUE\t/\tTRUE\t0\treddit_session\ts1',
+      '#HttpOnly_.reddit.com\tTRUE\t/\tTRUE\t0\ttoken_v2\ts2',
+      'www.reddit.com\tFALSE\t/\tTRUE\t0\tloid\ts3',
+      'redd.it\tFALSE\t/\tTRUE\t0\tr\ts4',
+      '.redditmedia.com\tTRUE\t/\tTRUE\t0\tm\ts5',
+      '.youtube.com\tTRUE\t/\tTRUE\t0\tSID\tyt-secret',
+      '.reddit.com.evil.example\tTRUE\t/\tTRUE\t0\tevil\tno',
+      'notreddit.com\tTRUE\t/\tTRUE\t0\tother\tno',
+    ].join('\n');
+
+    const filtered = filterRedditCookies(raw);
+    expect(filtered).toContain('\treddit_session\ts1\n');
+    expect(filtered).toContain('#HttpOnly_.reddit.com\tTRUE\t/\tTRUE\t0\ttoken_v2\ts2\n');
+    expect(filtered).toContain('www.reddit.com\tFALSE\t/\tTRUE\t0\tloid\ts3\n');
+    expect(filtered).toContain('redd.it\tFALSE\t/\tTRUE\t0\tr\ts4\n');
+    expect(filtered).toContain('.redditmedia.com\tTRUE\t/\tTRUE\t0\tm\ts5\n');
+    expect(filtered).not.toContain('youtube.com');
+    expect(filtered).not.toContain('evil.example');
+    expect(filtered).not.toContain('notreddit.com');
+  });
+
+  it('copies a Reddit-filtered cookies file with 0600 permissions only for Reddit URLs and cleans it up', async () => {
     const dir = await mkdtemp(join(tmpdir(), 'dominator-reddit-cookies-'));
     try {
       const sourcePath = join(dir, 'source.txt');
-      await writeFile(sourcePath, '# Netscape HTTP Cookie File\n.reddit.com\tTRUE\t/\tTRUE\t0\treddit_session\tsecret\n');
+      await writeFile(sourcePath, [
+        '# Netscape HTTP Cookie File',
+        '.reddit.com\tTRUE\t/\tTRUE\t0\treddit_session\tsecret',
+        '.youtube.com\tTRUE\t/\tTRUE\t0\tSID\tyt-secret',
+      ].join('\n'));
       const env = { DOMINATOR_REDDIT_COOKIES_FILE: sourcePath };
 
       const nonReddit = await prepareRedditAuthArgs('https://youtu.be/dQw4w9WgXcQ', { dir, env });
@@ -149,7 +175,9 @@ describe('Reddit auth', () => {
       expect(cookiePath).not.toBe(sourcePath);
       const info = await stat(cookiePath);
       expect(info.mode & 0o777).toBe(0o600);
-      expect(await readFile(cookiePath, 'utf8')).toContain('\treddit_session\tsecret\n');
+      const copied = await readFile(cookiePath, 'utf8');
+      expect(copied).toContain('\treddit_session\tsecret\n');
+      expect(copied).not.toContain('youtube.com');
 
       await reddit.cleanup();
       await expect(access(cookiePath)).rejects.toThrow();
@@ -157,28 +185,43 @@ describe('Reddit auth', () => {
     } finally {
       await rm(dir, { recursive: true, force: true });
     }
+  });
 
-    const browserAuth = await prepareRedditAuthArgs('https://redd.it/abc123', {
-      env: { DOMINATOR_REDDIT_COOKIES_FROM_BROWSER: 'chrome' },
-    });
-    expect(browserAuth.args).toEqual(['--cookies-from-browser', 'chrome']);
+  it('throws YtDlpAuthError without leaking the path when DOMINATOR_REDDIT_COOKIES_FILE is unreadable', async () => {
+    const missingPath = '/tmp/definitely-missing-reddit-cookies-file.txt';
+    await expect(
+      prepareRedditAuthArgs('https://www.reddit.com/r/videos/comments/abc123/example/', {
+        env: { DOMINATOR_REDDIT_COOKIES_FILE: missingPath },
+      }),
+    ).rejects.toThrow(YtDlpAuthError);
+    await expect(
+      prepareRedditAuthArgs('https://www.reddit.com/r/videos/comments/abc123/example/', {
+        env: { DOMINATOR_REDDIT_COOKIES_FILE: missingPath },
+      }),
+    ).rejects.toThrow('could not read DOMINATOR_REDDIT_COOKIES_FILE; check the file path and permissions');
   });
 
   it('routes SoundCloud and Reddit auth strictly to their own hosts', async () => {
-    const env = {
-      DOMINATOR_SOUNDCLOUD_COOKIES_FROM_BROWSER: 'chrome',
-      DOMINATOR_REDDIT_COOKIES_FROM_BROWSER: 'firefox',
-    };
+    const dir = await mkdtemp(join(tmpdir(), 'dominator-route-auth-'));
+    try {
+      const redditCookies = join(dir, 'reddit.txt');
+      await writeFile(redditCookies, '# Netscape HTTP Cookie File\n.reddit.com\tTRUE\t/\tTRUE\t0\treddit_session\ts1\n');
+      const env = {
+        DOMINATOR_SOUNDCLOUD_COOKIES_FROM_BROWSER: 'chrome',
+        DOMINATOR_REDDIT_COOKIES_FILE: redditCookies,
+      };
 
-    expect((await prepareYtDlpAuthArgs('https://soundcloud.com/artist/track', { env })).args).toEqual([
-      '--cookies-from-browser',
-      'chrome',
-    ]);
-    expect((await prepareYtDlpAuthArgs('https://www.reddit.com/r/videos/comments/abc123/example/', { env })).args).toEqual([
-      '--cookies-from-browser',
-      'firefox',
-    ]);
-    expect((await prepareYtDlpAuthArgs('https://youtu.be/dQw4w9WgXcQ', { env })).args).toEqual([]);
+      expect((await prepareYtDlpAuthArgs('https://soundcloud.com/artist/track', { dir, env })).args).toEqual([
+        '--cookies-from-browser',
+        'chrome',
+      ]);
+      const redditAuth = await prepareYtDlpAuthArgs('https://www.reddit.com/r/videos/comments/abc123/example/', { dir, env });
+      expect(redditAuth.args[0]).toBe('--cookies');
+      await redditAuth.cleanup();
+      expect((await prepareYtDlpAuthArgs('https://youtu.be/dQw4w9WgXcQ', { dir, env })).args).toEqual([]);
+    } finally {
+      await rm(dir, { recursive: true, force: true });
+    }
   });
 });
 
@@ -189,13 +232,13 @@ describe('formatYtDlpError', () => {
 
   it('explains how to configure Reddit cookies when unauthenticated', () => {
     expect(formatYtDlpError(redditUrl, rawRedditAuthError)).toBe(
-      'Reddit requires authentication. Set DOMINATOR_REDDIT_COOKIES_FILE or DOMINATOR_REDDIT_COOKIES_FROM_BROWSER and restart dominator.',
+      'Reddit requires authentication. Set DOMINATOR_REDDIT_COOKIES_FILE and restart dominator.',
     );
   });
 
   it('tells the user to check their configured Reddit session when auth was sent', () => {
     expect(formatYtDlpError(redditUrl, rawRedditAuthError, { hasAuth: true })).toBe(
-      'Reddit authentication failed. Make sure DOMINATOR_REDDIT_COOKIES_FILE or DOMINATOR_REDDIT_COOKIES_FROM_BROWSER has a logged-in Reddit session.',
+      'Reddit authentication failed. Make sure DOMINATOR_REDDIT_COOKIES_FILE has a logged-in Reddit session.',
     );
   });
 
@@ -203,14 +246,17 @@ describe('formatYtDlpError', () => {
     const quarantined =
       '[Reddit] abc123: Quarantined subreddit; an account that has opted in is required. Use --cookies-from-browser or --cookies for the authentication. See https://github.com/yt-dlp/yt-dlp/wiki/FAQ';
     expect(formatYtDlpError(redditUrl, quarantined)).toBe(
-      'Quarantined subreddit; an account that has opted in is required. Set DOMINATOR_REDDIT_COOKIES_FILE or DOMINATOR_REDDIT_COOKIES_FROM_BROWSER and restart dominator.',
+      'Quarantined subreddit; an account that has opted in is required. Set DOMINATOR_REDDIT_COOKIES_FILE and restart dominator.',
     );
     expect(formatYtDlpError(redditUrl, quarantined, { hasAuth: true })).toBe(
-      'Quarantined subreddit; an account that has opted in is required. Check DOMINATOR_REDDIT_COOKIES_FILE or DOMINATOR_REDDIT_COOKIES_FROM_BROWSER and make sure your Reddit account has access.',
+      'Quarantined subreddit; an account that has opted in is required. Check DOMINATOR_REDDIT_COOKIES_FILE and make sure your Reddit account has access.',
     );
   });
 
-  it('leaves non-auth Reddit errors and non-Reddit errors unchanged', () => {
+  it('leaves downstream extractor errors, non-auth Reddit errors, and non-Reddit errors unchanged', () => {
+    const ytDownstream =
+      "[youtube] dQw4w9WgXcQ: Sign in to confirm you're not a bot. Use --cookies-from-browser or --cookies for the authentication. See https://github.com/yt-dlp/yt-dlp/wiki/FAQ";
+    expect(formatYtDlpError(redditUrl, ytDownstream)).toBe(ytDownstream);
     expect(formatYtDlpError(redditUrl, '[Reddit] k7xqcu: HTTP Error 404: Not Found')).toBe(
       '[Reddit] k7xqcu: HTTP Error 404: Not Found',
     );

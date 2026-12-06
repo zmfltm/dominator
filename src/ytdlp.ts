@@ -8,13 +8,18 @@ export type SoundCloudAuthConfig =
   | { kind: 'cookies_file'; path: string }
   | { kind: 'cookies_from_browser'; browser: string };
 
-export type RedditAuthConfig =
-  | { kind: 'cookies_file'; path: string }
-  | { kind: 'cookies_from_browser'; browser: string };
+export type RedditAuthConfig = { kind: 'cookies_file'; path: string };
 
 export interface PreparedYtDlpAuth {
   args: string[];
   cleanup: () => Promise<void>;
+}
+
+export class YtDlpAuthError extends Error {
+  constructor(message: string) {
+    super(message);
+    this.name = 'YtDlpAuthError';
+  }
 }
 
 const NOOP_AUTH: PreparedYtDlpAuth = {
@@ -24,6 +29,8 @@ const NOOP_AUTH: PreparedYtDlpAuth = {
 
 const SOUNDCLOUD_COOKIE_FILENAME = '.dominator-soundcloud-cookies.txt';
 const REDDIT_COOKIE_FILENAME = '.dominator-reddit-cookies.txt';
+const REDDIT_COOKIE_DOMAINS = ['reddit.com', 'redd.it', 'redditmedia.com'];
+const REDDIT_EXTRACTOR_PREFIX = /^\[Reddit\][^:]*:\s*/i;
 const YT_DLP_COOKIE_HINT = /\.\s*Use --cookies-from-browser or --cookies\b[\s\S]*$/i;
 
 export function youtubeExtractorArgs(
@@ -62,10 +69,6 @@ export function parseRedditAuth(
   const cookiesFile = env.DOMINATOR_REDDIT_COOKIES_FILE?.trim();
   if (cookiesFile && !/[\r\n\0]/.test(cookiesFile)) {
     return { kind: 'cookies_file', path: cookiesFile };
-  }
-  const browser = env.DOMINATOR_REDDIT_COOKIES_FROM_BROWSER?.trim();
-  if (browser && !/[\r\n\0]/.test(browser)) {
-    return { kind: 'cookies_from_browser', browser };
   }
   return undefined;
 }
@@ -124,6 +127,29 @@ export async function prepareSoundCloudAuthArgs(
   return prepareTempCookieFile(cookieContents, SOUNDCLOUD_COOKIE_FILENAME, options.dir);
 }
 
+function isRedditCookieDomain(domainField: string): boolean {
+  const host = domainField
+    .replace(/^#HttpOnly_/i, '')
+    .trim()
+    .toLowerCase()
+    .replace(/^\.+/, '');
+  return REDDIT_COOKIE_DOMAINS.some((base) => host === base || host.endsWith(`.${base}`));
+}
+
+export function filterRedditCookies(raw: string): string {
+  const kept = raw
+    .replace(/\r\n?/g, '\n')
+    .split('\n')
+    .filter((line) => {
+      const trimmed = line.trim();
+      if (!trimmed) return false;
+      if (trimmed.startsWith('#') && !/^#HttpOnly_/i.test(trimmed)) return false;
+      const fields = line.split('\t');
+      return fields.length >= 7 && isRedditCookieDomain(fields[0]);
+    });
+  return ['# Netscape HTTP Cookie File', ...kept, ''].join('\n');
+}
+
 export async function prepareRedditAuthArgs(
   url: string,
   options: { dir?: string; env?: NodeJS.ProcessEnv } = {},
@@ -132,12 +158,15 @@ export async function prepareRedditAuthArgs(
   const config = parseRedditAuth(options.env);
   if (!config) return NOOP_AUTH;
 
-  if (config.kind === 'cookies_from_browser') {
-    return { args: ['--cookies-from-browser', config.browser], cleanup: NOOP_AUTH.cleanup };
+  let rawCookies: string;
+  try {
+    rawCookies = await readFile(config.path, 'utf8');
+  } catch {
+    throw new YtDlpAuthError(
+      'could not read DOMINATOR_REDDIT_COOKIES_FILE; check the file path and permissions',
+    );
   }
-
-  const cookieContents = await readFile(config.path);
-  return prepareTempCookieFile(cookieContents, REDDIT_COOKIE_FILENAME, options.dir);
+  return prepareTempCookieFile(filterRedditCookies(rawCookies), REDDIT_COOKIE_FILENAME, options.dir);
 }
 
 export async function prepareYtDlpAuthArgs(
@@ -154,21 +183,21 @@ export function formatYtDlpError(
   message: string,
   options: { hasAuth?: boolean } = {},
 ): string {
-  if (!isRedditUrl(url)) return message;
+  if (!isRedditUrl(url) || !REDDIT_EXTRACTOR_PREFIX.test(message)) return message;
   if (/\baccount authentication is required\b/i.test(message)) {
     return options.hasAuth
-      ? 'Reddit authentication failed. Make sure DOMINATOR_REDDIT_COOKIES_FILE or DOMINATOR_REDDIT_COOKIES_FROM_BROWSER has a logged-in Reddit session.'
-      : 'Reddit requires authentication. Set DOMINATOR_REDDIT_COOKIES_FILE or DOMINATOR_REDDIT_COOKIES_FROM_BROWSER and restart dominator.';
+      ? 'Reddit authentication failed. Make sure DOMINATOR_REDDIT_COOKIES_FILE has a logged-in Reddit session.'
+      : 'Reddit requires authentication. Set DOMINATOR_REDDIT_COOKIES_FILE and restart dominator.';
   }
   if (YT_DLP_COOKIE_HINT.test(message)) {
     const reason = message
       .replace(YT_DLP_COOKIE_HINT, '')
-      .replace(/^\[Reddit\][^:]*:\s*/i, '')
+      .replace(REDDIT_EXTRACTOR_PREFIX, '')
       .trim()
       .replace(/\.$/, '');
     const guidance = options.hasAuth
-      ? 'Check DOMINATOR_REDDIT_COOKIES_FILE or DOMINATOR_REDDIT_COOKIES_FROM_BROWSER and make sure your Reddit account has access.'
-      : 'Set DOMINATOR_REDDIT_COOKIES_FILE or DOMINATOR_REDDIT_COOKIES_FROM_BROWSER and restart dominator.';
+      ? 'Check DOMINATOR_REDDIT_COOKIES_FILE and make sure your Reddit account has access.'
+      : 'Set DOMINATOR_REDDIT_COOKIES_FILE and restart dominator.';
     return reason ? `${reason}. ${guidance}` : guidance;
   }
   return message;

@@ -93,10 +93,12 @@ describe('buildMetadataYtDlpArgs', () => {
   it('includes optional auth args before the URL separator', () => {
     const url = 'https://www.reddit.com/r/videos/comments/abc123/example/';
     const args = buildMetadataYtDlpArgs(url, {
-      authArgs: ['--cookies-from-browser', 'firefox'],
+      authArgs: ['--cookies', '/tmp/dominator-test/.dominator-reddit-cookies.txt'],
     });
 
-    expect(args[args.indexOf('--cookies-from-browser') + 1]).toBe('firefox');
+    expect(args[args.indexOf('--cookies') + 1]).toBe(
+      '/tmp/dominator-test/.dominator-reddit-cookies.txt',
+    );
     expect(args.slice(-2)).toEqual(['--', url]);
   });
 });
