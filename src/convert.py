@@ -45,6 +45,22 @@ def image(source, output):
         pixels.save(output, quality=94)
 
 
+def epub_text(node):
+    tag = node.tag.split('}')[-1]
+    if tag in ('script', 'style'):
+        return
+    block = tag in ('div', 'p', 'br', 'li', 'pre', 'td', 'th', 'blockquote', 'section',
+                    'article', 'h1', 'h2', 'h3', 'h4', 'h5', 'h6')
+    if block:
+        yield '\n'
+    yield node.text or ''
+    for child in node:
+        yield from epub_text(child)
+        yield child.tail or ''
+    if block:
+        yield '\n'
+
+
 def read_book(source):
     from defusedxml.ElementTree import fromstring
     with ZipFile(source) as book:
@@ -55,8 +71,13 @@ def read_book(source):
             return fromstring(book.read(name))
 
         if source.suffix == '.docx':
-            for paragraph in xml('word/document.xml').iterfind('.//{*}p'):
-                yield ''.join(t.text or '' for t in paragraph.iterfind('.//{*}t'))
+            separators = {'p': '\n', 'br': '\n', 'cr': '\n', 'tab': '\t'}
+            for node in xml('word/document.xml').iter():
+                tag = node.tag.split('}')[-1]
+                if tag == 't':
+                    yield node.text or ''
+                elif tag in separators:
+                    yield separators[tag]
             return
         package = xml('META-INF/container.xml').find('.//{*}rootfile').get('full-path')
         manifest = xml(package)
@@ -64,10 +85,8 @@ def read_book(source):
         for ref in manifest.iterfind('.//{*}itemref'):
             path = unquote(paths[ref.get('idref')])
             chapter = xml(posixpath.normpath(posixpath.join(posixpath.dirname(package), path)))
-            body = chapter.find('.//{*}body')
-            for node in body.iter():
-                if node.tag.split('}')[-1] in ('p', 'h1', 'h2', 'h3', 'h4', 'h5', 'h6', 'pre', 'li'):
-                    yield ''.join(node.itertext())
+            yield from epub_text(chapter.find('.//{*}body'))
+            yield '\n'
 
 
 def write_epub(text, output):
@@ -124,7 +143,7 @@ def document(source, output):
     elif source.suffix == '.txt':
         text = source.read_text(encoding='utf-8-sig')
     else:
-        text = '\n'.join(read_book(source))
+        text = ''.join(read_book(source))
     text = '\n'.join(line.strip() for line in text.splitlines() if line.strip())
     if not text:
         fail('no readable text found; scanned documents need OCR')
@@ -140,6 +159,7 @@ def document(source, output):
         write_epub(text, output)
     elif output.suffix == '.pdf':
         from fpdf import FPDF
+        from fpdf.errors import FPDFUnicodeEncodingException
         pdf = FPDF()
         pdf.add_page()
         fonts = Path('/usr/share/fonts/truetype')
@@ -153,7 +173,13 @@ def document(source, output):
                 pdf.set_fallback_fonts(['cjk'])
         else:
             pdf.set_font('Helvetica', size=11)
-        pdf.multi_cell(0, 6, text, align='L')
+        missing = 'PDF fonts cannot display some characters; choose DOCX or TXT instead'
+        try:
+            pdf.multi_cell(0, 6, text.expandtabs(), align='L')
+        except FPDFUnicodeEncodingException:
+            fail(missing)
+        if any(getattr(font, 'missing_glyphs', None) for font in pdf.fonts.values()):
+            fail(missing)
         pdf.output(output)
     else:
         output.write_text(text, encoding='utf-8')
