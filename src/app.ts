@@ -6,6 +6,7 @@ import { createReadStream } from 'node:fs';
 import { stat } from 'node:fs/promises';
 import { basename, extname } from 'node:path';
 import { Readable } from 'node:stream';
+import { formats, MAX_DOCUMENT_BYTES, parseConversion } from './convert';
 import { MAX_UPLOAD_BYTES, parseCompressOptions } from './compress';
 import {
   cancelJob,
@@ -350,6 +351,8 @@ const UPLOAD_STATUS: Record<UploadFailure, 400 | 413> = {
   aborted: 400,
 };
 
+app.get('/api/formats', (c) => c.json(formats));
+
 app.post('/api/compress', async (c) => {
   if (requestContentType(c.req.header('content-type')) !== 'application/octet-stream') {
     return c.json({ error: 'content-type must be application/octet-stream' }, 415);
@@ -358,15 +361,15 @@ app.post('/api/compress', async (c) => {
   if (!name) {
     return c.json({ error: 'file name is required' }, 400);
   }
-  const options = parseCompressOptions({
-    quality: c.req.query('quality'),
-    resolution: c.req.query('resolution'),
-    codec: c.req.query('codec'),
-  });
-  if (!options.ok) {
-    return c.json({ error: options.error }, 400);
+  const target = c.req.query('format');
+  const options = parseCompressOptions(c.req.query());
+  if (!options.ok) return c.json({ error: options.error }, 400);
+  const conversion = target === undefined ? null : parseConversion(name, target);
+  if (target !== undefined && !conversion) {
+    return c.json({ error: 'unsupported conversion' }, 400);
   }
-  if (Number(c.req.header('content-length')) > MAX_UPLOAD_BYTES) {
+  const max = conversion && conversion.engine !== 'ffmpeg' ? MAX_DOCUMENT_BYTES : MAX_UPLOAD_BYTES;
+  if (Number(c.req.header('content-length')) > max) {
     return c.json({ error: new UploadError('too_large').message }, 413);
   }
   const body = c.req.raw.body;
@@ -374,7 +377,7 @@ app.post('/api/compress', async (c) => {
     return c.json({ error: new UploadError('empty').message }, 400);
   }
   try {
-    const job = await startCompressJob(body, name, MAX_UPLOAD_BYTES, options.value);
+    const job = await startCompressJob(body, name, max, conversion ?? options.value);
     const { signal } = c.req.raw;
     if (signal.aborted) {
       cancelJob(job.id);
@@ -412,7 +415,7 @@ app.get('/api/jobs/:id/events', (c) => {
     }
     if (aborted || stream.aborted) return;
     if (job.status === 'done') {
-      await stream.writeSSE({ event: 'done', data: 'done' });
+      await stream.writeSSE({ event: 'done', data: job.output ? JSON.stringify(job.output) : 'done' });
       return;
     }
     if (job.status === 'error') {
@@ -447,7 +450,7 @@ function followJob(job: Job, stream: SSEStream): Promise<void> {
         .catch(finish);
     };
     const onDone = () => {
-      void stream.writeSSE({ event: 'done', data: 'done' }).then(finish, finish);
+      void stream.writeSSE({ event: 'done', data: job.output ? JSON.stringify(job.output) : 'done' }).then(finish, finish);
     };
     const onFailed = (message: string) => {
       void stream.writeSSE({ event: 'failed', data: message }).then(finish, finish);

@@ -1,5 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import {
+  bitrateBudget,
   buildFfmpegCompressArgs,
   classifyProbe,
   compressedFileName,
@@ -32,10 +33,9 @@ describe('parseCompressOptions', () => {
 describe('buildFfmpegCompressArgs', () => {
   it('defaults to keeping original resolution and visually transparent H.264 quality', () => {
     const args = buildFfmpegCompressArgs('/tmp/in.mov', '/tmp/out.mp4', 'video');
-    expect(args.slice(0, 10)).toEqual([
-      '-hide_banner', '-loglevel', 'warning', '-nostats',
-      '-progress', 'pipe:1', '-y', '-i', '/tmp/in.mov', '-map',
-    ]);
+    expect(args[args.indexOf('-protocol_whitelist') + 1]).toBe('file');
+    expect(args[args.indexOf('-format_whitelist') + 1]).not.toMatch(/concat|hls|dash/);
+    expect(args[args.indexOf('-i') + 1]).toBe('/tmp/in.mov');
     expect(args[args.indexOf('-vf') + 1]).toBe("scale=w='trunc(iw/2)*2':h='trunc(ih/2)*2'");
     expect(args).toEqual(expect.arrayContaining(['-c:v', 'libx264', '-crf', '20', '-preset', 'fast']));
     expect(args).toEqual(expect.arrayContaining(['-pix_fmt', 'yuv420p', '-c:a', 'aac', '-b:a', '192k']));
@@ -120,9 +120,10 @@ describe('classifyProbe', () => {
   const cover = { codec_type: 'video', disposition: { attached_pic: 1 } };
 
   it('treats any real video stream as video', () => {
-    expect(classifyProbe({ streams: [video, audio], format: { duration: '12.5' } })).toEqual({
+    expect(classifyProbe({ streams: [video, audio], format: { duration: '12.5' } })).toMatchObject({
       kind: 'video',
       durationSeconds: 12.5,
+      hasAudio: true,
     });
   });
 
@@ -141,5 +142,35 @@ describe('classifyProbe', () => {
       'unsupported file; choose a video or audio file',
     );
     expect(() => classifyProbe(null)).toThrow(UnsupportedMediaError);
+  });
+});
+
+describe('target size compression', () => {
+  const info = { kind: 'video', hasAudio: true, durationSeconds: 120 } as const;
+
+  it('reserves audio and container overhead and treats MB as decimal', () => {
+    const budget = bitrateBudget({ unit: 'mb', value: 10 }, 20_000_000, info);
+    expect(budget).toEqual(bitrateBudget({ unit: 'percent', value: 50 }, 20_000_000, info));
+    expect((budget.video + budget.audio) * 1000 * 120 / 8).toBeLessThan(10_000_000);
+    const silent = bitrateBudget({ unit: 'mb', value: 10 }, 20_000_000, { ...info, hasAudio: false });
+    expect(silent.audio).toBe(0);
+    expect(silent.video).toBe(budget.video + budget.audio);
+  });
+
+  it('rejects impossible targets and missing durations', () => {
+    for (const value of ['0', '-1', '100', 'NaN', 'Infinity']) {
+      expect(parseCompressOptions({ unit: 'percent', value }).ok).toBe(false);
+    }
+    const target = { unit: 'mb', value: 1 } as const;
+    expect(() => bitrateBudget(target, 1000, info)).toThrow(/smaller/);
+    expect(() => bitrateBudget(target, 2e6, { ...info, durationSeconds: null })).toThrow(/duration/);
+    expect(() => bitrateBudget(target, 2e6, { ...info, durationSeconds: 3600 })).toThrow(/too small/);
+  });
+
+  it('uses a supported fixed MP3 rate that fits the budget', () => {
+    const budget = bitrateBudget({ unit: 'mb', value: 2 }, 4e6, { ...info, kind: 'audio' });
+    const args = buildFfmpegCompressArgs('song.wav', 'song.mp3', 'audio', DEFAULT_COMPRESS_OPTIONS, budget);
+    expect(args[args.indexOf('-b:a') + 1]).toBe('112k');
+    expect(args).not.toContain('-pass');
   });
 });

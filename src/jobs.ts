@@ -8,7 +8,9 @@ import { join, parse } from 'node:path';
 import { Readable, Transform } from 'node:stream';
 import { pipeline } from 'node:stream/promises';
 import {
+  bitrateBudget,
   buildFfmpegCompressArgs,
+  uploadArgs,
   compressedFileName,
   DEFAULT_COMPRESS_OPTIONS,
   MAX_UPLOAD_BYTES,
@@ -17,6 +19,7 @@ import {
   uploadFileName,
   type CompressOptions,
 } from './compress';
+import { conversionArgs, convertedFileName, python, worker, type Conversion } from './convert';
 import { DETACH_CHILD_PROCESS, signalProcessTree } from './process';
 import { fitFileName } from './filename';
 import { createProgressTracker, type ProgressEvent } from './progress';
@@ -94,6 +97,7 @@ export interface Job {
   // is downloaded and trimmed locally.
   clipMode?: 'section' | 'full';
   filePath?: string;
+  output?: { bytes: number; format: string };
   title?: string;
   error?: string;
   events: EventEmitter;
@@ -778,11 +782,11 @@ function runFfmpeg(
   return runJobProcess(job, 'ffmpeg', args, onStdoutLine);
 }
 
-// Spawns a job-owned child (ffmpeg or ffprobe) as job.child so cancel and
+// Spawns a job-owned child as job.child so cancel and
 // timeout can kill its process tree.
 function runJobProcess(
   job: Job,
-  command: 'ffmpeg' | 'ffprobe',
+  command: string,
   args: string[],
   onStdoutLine?: (line: string) => void,
 ): Promise<string | null> {
@@ -790,6 +794,7 @@ function runJobProcess(
     let child: ChildProcessByStdio<null, Readable, Readable>;
     try {
       child = spawn(command, args, {
+        cwd: job.dir, // Keep both encoders' two-pass statistics private to this job.
         detached: DETACH_CHILD_PROCESS,
         stdio: ['ignore', 'pipe', 'pipe'],
       });
@@ -833,6 +838,10 @@ function runJobProcess(
         settle(null);
         return;
       }
+      if (command === python) {
+        settle(extractError(stderr) ?? 'could not convert this file');
+        return;
+      }
       settle(extractFfmpegError(stderr) ?? ffmpegExitMessage(code, signal));
     });
   });
@@ -842,7 +851,7 @@ export async function startCompressJob(
   body: ReadableStream<Uint8Array>,
   originalName: string,
   maxBytes = MAX_UPLOAD_BYTES,
-  options: CompressOptions = DEFAULT_COMPRESS_OPTIONS,
+  options: CompressOptions | Conversion = DEFAULT_COMPRESS_OPTIONS,
 ): Promise<Job> {
   if (isAtJobLimit(activeJobCount())) {
     throw new JobLimitError();
@@ -885,11 +894,11 @@ export async function startCompressJob(
   job.deadline = setTimeout(() => {
     if (job.status !== 'running') return;
     const minutes = Math.round(JOB_TIMEOUT_MS / 60_000);
-    stopJob(job, 'error', `compression timed out after ${minutes} minutes`);
+    stopJob(job, 'error', `file processing timed out after ${minutes} minutes`);
   }, JOB_TIMEOUT_MS);
   job.deadline.unref();
 
-  void runCompress(job, inputPath, originalName, options);
+  void runUpload(job, inputPath, originalName, options);
   return job;
 }
 
@@ -919,37 +928,62 @@ async function saveUpload(
   if (received === 0) throw new UploadError('empty');
 }
 
-async function runCompress(
+async function runUpload(
   job: Job,
   inputPath: string,
   originalName: string,
-  options: CompressOptions,
+  options: CompressOptions | Conversion,
 ): Promise<void> {
   try {
-    const info = await probeMedia(inputPath, (child) => {
-      job.child = child;
-    });
+    const convert = 'engine' in options;
+    const stage = convert ? 'converting' : 'compressing';
+    emitProgress(job, { stage, percent: null });
+    const { size } = await stat(inputPath);
     if (job.status !== 'running') return;
-
-    emitProgress(job, { stage: 'compressing', percent: null });
-    const outputPath = join(job.dir, compressedFileName(originalName, info.kind));
-    const ffmpegError = await runFfmpeg(
-      job,
-      buildFfmpegCompressArgs(inputPath, outputPath, info.kind, options),
-      (line) => {
-        const percent = parseFfmpegProgressLine(line, info.durationSeconds);
-        if (percent !== null && job.status === 'running') {
-          emitProgress(job, { stage: 'compressing', percent });
-        }
-      },
-    );
-    if (job.status !== 'running') return;
-    if (ffmpegError) throw new Error(ffmpegError);
-
-    const [input, output] = await Promise.all([stat(inputPath), stat(outputPath)]);
-    if (output.size >= input.size) {
-      throw new Error('compressed file was not smaller; try balanced, smaller, or h.265');
+    let outputPath: string;
+    let maxBytes: number | undefined;
+    if (convert && options.engine !== 'ffmpeg') {
+      outputPath = join(job.dir, convertedFileName(originalName, options.target));
+      const error = await runJobProcess(job, python, ['-I', worker, inputPath, outputPath]);
+      if (job.status !== 'running') return;
+      if (error) throw new Error(error);
+      // A multi-page PDF produces one JPEG per page in a ZIP.
+      if (options.source === 'pdf' && options.target === 'jpg') {
+        const zip = join(job.dir, convertedFileName(originalName, 'zip'));
+        if (await stat(zip).catch(() => null)) outputPath = zip;
+      }
+    } else {
+      const info = await probeMedia(inputPath, (child) => { job.child = child; });
+      if (job.status !== 'running') return;
+      const budget = !convert && options.target ? bitrateBudget(options.target, size, info) : undefined;
+      maxBytes = budget?.bytes;
+      outputPath = join(job.dir, convert
+        ? convertedFileName(originalName, options.target)
+        : compressedFileName(originalName, info.kind));
+      const passes = budget && info.kind === 'video' ? 2 : 1;
+      for (let pass = 1; pass <= passes; pass++) {
+        const args = convert
+          ? [...uploadArgs(inputPath), ...conversionArgs(options.target, info), outputPath]
+          : buildFfmpegCompressArgs(inputPath, outputPath, info.kind, options, budget, pass);
+        const error = await runFfmpeg(job, args, (line) => {
+          const percent = parseFfmpegProgressLine(line, info.durationSeconds);
+          if (percent !== null && job.status === 'running') {
+            emitProgress(job, { stage, percent: ((pass - 1) * 100 + percent) / passes });
+          }
+        });
+        if (job.status !== 'running') return;
+        if (error) throw new Error(error);
+      }
     }
+    const output = await stat(outputPath);
+    if (!output.size) throw new Error('empty output; check the source file');
+    if (maxBytes && output.size > maxBytes) {
+      throw new Error('target size missed; try a larger size or lower resolution');
+    }
+    if (!convert && output.size >= size) {
+      throw new Error('file was not smaller; try a lower quality or a size target');
+    }
+    job.output = { bytes: output.size, format: parse(outputPath).ext.slice(1) };
     await rm(inputPath, { force: true });
     if (job.status !== 'running') return;
 
