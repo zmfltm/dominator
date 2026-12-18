@@ -305,6 +305,17 @@ describe('POST /api/compress', () => {
     expect(blank.status).toBe(400);
   });
 
+  it('rejects incompatible conversion pairs and oversized documents before upload', async () => {
+    const res = await request('/api/compress?name=a.mp4&format=docx', {
+      method: 'POST', headers: octet, body: 'x',
+    });
+    expect(res.status).toBe(400);
+    const large = await request('/api/compress?name=a.pdf&format=jpg', {
+      method: 'POST', headers: { ...octet, 'content-length': String(129 * 1024 ** 2) }, body: 'x',
+    });
+    expect(large.status).toBe(413);
+  });
+
   it('rejects invalid compress menu options', async () => {
     const res = await request('/api/compress?name=a.mp4&quality=invalid', {
       method: 'POST',

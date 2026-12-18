@@ -13,6 +13,7 @@ export interface CompressOptions {
   quality: CompressQuality;
   resolution: CompressResolution;
   codec: CompressCodec;
+  target?: { unit: 'mb' | 'percent'; value: number };
 }
 
 export const DEFAULT_COMPRESS_OPTIONS: CompressOptions = {
@@ -23,6 +24,9 @@ export const DEFAULT_COMPRESS_OPTIONS: CompressOptions = {
 
 export interface MediaInfo {
   kind: MediaKind;
+  hasAudio: boolean;
+  videoCopy?: boolean;
+  audioCopy?: boolean;
   durationSeconds: number | null;
 }
 
@@ -43,63 +47,40 @@ export type ParseCompressOptionsResult =
   | { ok: true; value: CompressOptions }
   | { ok: false; error: string };
 
-const VALID_QUALITIES = new Set<CompressQuality>(['same', 'balanced', 'small']);
-const VALID_RESOLUTIONS = new Set<CompressResolution>(['original', '1080p', '720p']);
-const VALID_CODECS = new Set<CompressCodec>(['h264', 'h265']);
-
 let hevcSupported = true;
 
 export function setHevcSupported(supported: boolean): void {
   hevcSupported = supported;
 }
 
-function pickOption<T extends string>(
-  raw: string | undefined,
-  valid: ReadonlySet<T>,
-  fallback: T,
-  error: string,
-): { ok: true; value: T } | { ok: false; error: string } {
-  const candidate = (raw?.trim() || fallback) as T;
-  return valid.has(candidate) ? { ok: true, value: candidate } : { ok: false, error };
-}
-
-export function parseCompressOptions(params: {
-  quality?: string;
-  resolution?: string;
-  codec?: string;
-}): ParseCompressOptionsResult {
-  const quality = pickOption(
-    params.quality,
-    VALID_QUALITIES,
-    DEFAULT_COMPRESS_OPTIONS.quality,
-    "quality must be 'same', 'balanced', or 'small'",
-  );
-  if (!quality.ok) return quality;
-  const resolution = pickOption(
-    params.resolution,
-    VALID_RESOLUTIONS,
-    DEFAULT_COMPRESS_OPTIONS.resolution,
-    "resolution must be 'original', '1080p', or '720p'",
-  );
-  if (!resolution.ok) return resolution;
-  const codec = pickOption(
-    params.codec,
-    VALID_CODECS,
-    DEFAULT_COMPRESS_OPTIONS.codec,
-    "codec must be 'h264' or 'h265'",
-  );
-  if (!codec.ok) return codec;
-  if (codec.value === 'h265' && !hevcSupported) {
+export function parseCompressOptions(
+  params: Partial<Record<'quality' | 'resolution' | 'codec' | 'unit' | 'value', string>>,
+): ParseCompressOptionsResult {
+  const quality = params.quality?.trim() || DEFAULT_COMPRESS_OPTIONS.quality;
+  const resolution = params.resolution?.trim() || DEFAULT_COMPRESS_OPTIONS.resolution;
+  const codec = params.codec?.trim() || DEFAULT_COMPRESS_OPTIONS.codec;
+  if (quality !== 'same' && quality !== 'balanced' && quality !== 'small') {
+    return { ok: false, error: 'invalid quality' };
+  }
+  if (resolution !== 'original' && resolution !== '1080p' && resolution !== '720p') {
+    return { ok: false, error: 'invalid resolution' };
+  }
+  if (codec !== 'h264' && codec !== 'h265') return { ok: false, error: 'invalid codec' };
+  if (codec === 'h265' && !hevcSupported) {
     return { ok: false, error: 'h.265 compression is not supported by this ffmpeg build' };
   }
-  return {
-    ok: true,
-    value: {
-      quality: quality.value,
-      resolution: resolution.value,
-      codec: codec.value,
-    },
-  };
+  let target: CompressOptions['target'];
+  if (params.unit !== undefined || params.value !== undefined) {
+    const { unit } = params;
+    const value = Number(params.value);
+    if (unit !== 'mb' && unit !== 'percent') return { ok: false, error: 'invalid size unit' };
+    const max = unit === 'mb' ? 4096 : 99;
+    if (!Number.isFinite(value) || value <= 0 || value > max) {
+      return { ok: false, error: 'invalid target size' };
+    }
+    target = { unit, value };
+  }
+  return { ok: true, value: { quality, resolution, codec, ...(target && { target }) } };
 }
 
 function videoScaleFilter(resolution: CompressResolution): string {
@@ -134,36 +115,40 @@ const EXTENSION_BY_KIND: Record<MediaKind, string> = {
   audio: 'mp3',
 };
 
-function compressOutputArgs(kind: MediaKind, options: CompressOptions): string[] {
-  if (kind === 'audio') {
-    return ['-vn', '-map', '0:a:0', '-c:a', 'libmp3lame', '-q:a', AUDIO_MP3_QUALITY[options.quality]];
+export interface BitrateBudget {
+  bytes: number;
+  audio: number;
+  video: number;
+}
+
+export function bitrateBudget(
+  target: NonNullable<CompressOptions['target']>,
+  inputBytes: number,
+  info: MediaInfo,
+): BitrateBudget {
+  const bytes = Math.floor(target.unit === 'mb' ? target.value * 1_000_000 : inputBytes * target.value / 100);
+  if (bytes >= inputBytes) throw new Error('choose a target smaller than the original file');
+  if (!info.durationSeconds) throw new Error('unknown duration; use quality compression instead');
+  // Reserve space for headers, packet tables and encoder variance.
+  const kbps = Math.floor((bytes * 0.95 - 4096) * 8 / info.durationSeconds / 1000);
+  if (info.kind === 'audio') {
+    const audio = [320, 256, 224, 192, 160, 128, 112, 96, 80, 64, 56, 48, 40, 32].find(rate => rate <= kbps);
+    if (!audio) throw new Error('target too small for MP3; increase the size');
+    return { bytes, audio, video: 0 };
   }
-  const crf = VIDEO_CRF[options.codec][options.quality];
-  const videoCodecArgs = options.codec === 'h265'
-    ? [
-        '-c:v', 'libx265',
-        '-preset', 'fast',
-        '-crf', crf,
-        '-x265-params', 'log-level=error',
-        '-tag:v', 'hvc1',
-      ]
-    : [
-        '-c:v', 'libx264',
-        '-preset', options.quality === 'same' ? 'fast' : 'medium',
-        '-crf', crf,
-      ];
-  return [
-    '-map', '0:v:0',
-    '-map', '0:a:0?',
-    '-sn',
-    '-dn',
-    '-vf', videoScaleFilter(options.resolution),
-    ...videoCodecArgs,
-    '-pix_fmt', 'yuv420p',
-    '-c:a', 'aac',
-    '-b:a', VIDEO_AUDIO_BITRATE[options.quality],
-    '-movflags', '+faststart',
-  ];
+  const audio = info.hasAudio ? Math.min(160, Math.max(32, Math.floor(kbps / 5))) : 0;
+  if (kbps - audio < 48) throw new Error('target too small for video; increase the size');
+  return { bytes, audio, video: Math.min(kbps - audio, 200_000) };
+}
+
+// Uploaded playlists must never open other files or network URLs.
+const LOCAL_INPUT = [
+  '-protocol_whitelist', 'file',
+  '-format_whitelist', 'mov,mp4,m4a,3gp,3g2,mj2,matroska,webm,avi,asf,mpeg,mpegts,flv,ogg,mp3,aac,wav,flac,aiff,ac3,amr,opus,wv,ape',
+];
+
+export function uploadArgs(inputPath: string): string[] {
+  return ['-hide_banner', '-loglevel', 'warning', '-nostats', '-progress', 'pipe:1', '-y', ...LOCAL_INPUT, '-i', inputPath];
 }
 
 export function buildFfmpegCompressArgs(
@@ -171,17 +156,30 @@ export function buildFfmpegCompressArgs(
   outputPath: string,
   kind: MediaKind,
   options: CompressOptions = DEFAULT_COMPRESS_OPTIONS,
+  budget?: BitrateBudget,
+  pass = 2,
 ): string[] {
-  return [
-    '-hide_banner',
-    '-loglevel', 'warning',
-    '-nostats',
-    '-progress', 'pipe:1',
-    '-y',
-    '-i', inputPath,
-    ...compressOutputArgs(kind, options),
-    outputPath,
-  ];
+  const args = uploadArgs(inputPath);
+  if (kind === 'audio') {
+    const rate = budget ? ['-b:a', budget.audio + 'k'] : ['-q:a', AUDIO_MP3_QUALITY[options.quality]];
+    return [...args, '-vn', '-map', '0:a:0', '-c:a', 'libmp3lame', ...rate, outputPath];
+  }
+  const hevc = options.codec === 'h265';
+  args.push('-map', '0:V:0', '-sn', '-dn', '-vf', videoScaleFilter(options.resolution),
+    '-c:v', hevc ? 'libx265' : 'libx264', '-preset', hevc || options.quality === 'same' ? 'fast' : 'medium',
+    '-pix_fmt', 'yuv420p');
+  if (hevc) {
+    args.push('-x265-params', 'log-level=error' + (budget ? ':pass=' + pass : ''), '-tag:v', 'hvc1');
+  }
+  if (budget) {
+    args.push('-b:v', budget.video + 'k');
+    if (!hevc) args.push('-pass', String(pass));
+    if (pass === 1) return [...args, '-an', '-f', 'null', '-'];
+  } else {
+    args.push('-crf', VIDEO_CRF[options.codec][options.quality]);
+  }
+  const audioRate = budget ? budget.audio + 'k' : VIDEO_AUDIO_BITRATE[options.quality];
+  return [...args, '-map', '0:a:0?', '-c:a', 'aac', '-b:a', audioRate, '-movflags', '+faststart', outputPath];
 }
 
 export function parseFfmpegProgressLine(
@@ -194,7 +192,7 @@ export function parseFfmpegProgressLine(
   return Math.min(100, Math.max(0, percent));
 }
 
-function baseName(originalName: string): string {
+export function baseName(originalName: string): string {
   const leaf = originalName.split(/[\\/]/).pop() ?? '';
   const cleaned = leaf.replace(/[\u0000-\u001f\u007f]/g, '').trim();
   return parse(cleaned).name.replace(/^\.+/, '').slice(0, MAX_NAME_LENGTH).trim() || 'file';
@@ -211,21 +209,24 @@ export function uploadFileName(originalName: string): string {
 }
 
 interface ProbeOutput {
-  streams?: { codec_type?: unknown; disposition?: { attached_pic?: unknown } }[];
+  streams?: { codec_type?: unknown; codec_name?: string; pix_fmt?: string; disposition?: { attached_pic?: unknown } }[];
   format?: { duration?: unknown };
 }
 
 export function classifyProbe(output: unknown): MediaInfo {
   const { streams = [], format } = (output ?? {}) as ProbeOutput;
-  const hasVideo = streams.some(
+  const video = streams.find(
     (stream) => stream.codec_type === 'video' && stream.disposition?.attached_pic !== 1,
   );
-  const hasAudio = streams.some((stream) => stream.codec_type === 'audio');
-  if (!hasVideo && !hasAudio) throw new UnsupportedMediaError();
+  const audio = streams.find((stream) => stream.codec_type === 'audio');
+  if (!video && !audio) throw new UnsupportedMediaError();
 
   const duration = Number(format?.duration);
   return {
-    kind: hasVideo ? 'video' : 'audio',
+    kind: video ? 'video' : 'audio',
+    hasAudio: Boolean(audio),
+    videoCopy: video?.codec_name === 'h264' && video.pix_fmt === 'yuv420p',
+    audioCopy: audio?.codec_name === 'aac',
     durationSeconds: Number.isFinite(duration) && duration > 0 ? duration : null,
   };
 }
@@ -239,8 +240,9 @@ export function probeMedia(
       'ffprobe',
       [
         '-v', 'error',
+        ...LOCAL_INPUT,
         '-show_entries',
-        'stream=codec_type:stream_disposition=attached_pic:format=duration',
+        'stream=codec_type,codec_name,pix_fmt:stream_disposition=attached_pic:format=duration',
         '-of', 'json',
         path,
       ],

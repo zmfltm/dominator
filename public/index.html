@@ -381,7 +381,6 @@
   .row-controls .control-icon { width: 16px; height: 16px; }
 
   .input-clip-panel,
-  .compress-panel,
   .frame-tip {
     background: var(--popover);
   }
@@ -392,7 +391,6 @@
     justify-content: space-between;
     gap: 10px;
   }
-  .compress-label,
   .panel-title {
     color: var(--muted);
     font-size: 11px;
@@ -425,8 +423,7 @@
     color: var(--muted);
     font-size: 12px;
   }
-  .input-clip-panel,
-  .compress-panel {
+  .input-clip-panel {
     position: absolute;
     top: calc(100% + 12px);
     left: 0;
@@ -440,54 +437,72 @@
     padding: 14px;
     box-shadow: var(--shadow-float);
   }
-  .compress-panel {
-    display: flex;
-    flex-direction: column;
-    gap: 12px;
-  }
-  .compress-row {
-    display: flex;
-    align-items: center;
-    justify-content: space-between;
-    gap: 12px;
-    flex-wrap: wrap;
-  }
-  .compress-opts {
-    display: flex;
-    flex-wrap: wrap;
-    gap: 2px;
-  }
-  .compress-opt {
-    min-height: 40px;
-    padding: 0 10px;
-    font-size: 12px;
-  }
-  .compress-drop {
-    min-height: 52px;
-    background: var(--control-hover);
+  #compressPanel {
+    margin: auto;
+    width: min(440px, calc(100% - 28px));
+    max-height: calc(100dvh - 36px);
+    padding: clamp(16px, 4vw, 24px);
+    border: 0;
+    background: var(--surface);
+    box-shadow: var(--shadow-float);
     color: var(--fg);
     font-size: 13px;
   }
-  .compress-drop .control-icon {
-    width: 17px;
-    height: 17px;
-    color: var(--accent);
+  #compressPanel::backdrop { background: rgba(2, 6, 12, 0.72); }
+  #fileTitle { font-size: 16px; font-weight: 400; }
+  .compress-drop {
+    width: 100%;
+    min-height: 72px;
+    padding: 12px;
+    margin: 18px 0 8px;
+    background: var(--control-hover);
+    color: var(--fg);
+    white-space: normal;
+    overflow-wrap: anywhere;
   }
-  .compress-drop.dragging {
-    color: var(--accent);
-    background: var(--accent-soft);
+  .compress-drop .control-icon { color: var(--accent); }
+  .compress-drop.dragging { background: var(--accent-soft); }
+  #fileDetail, #fileHint, #fileError {
+    color: var(--muted);
+    font-size: 12px;
+    text-align: center;
   }
-  .input-wrap.input-clip-open ~ .status,
-  .input-wrap.compress-open ~ .status {
+  #fileError:not(:empty) { color: var(--error); margin-top: 12px; }
+  #fileHint:not(:empty), #fileSettings { margin-top: 16px; }
+  #compressPanel label {
+    display: grid;
+    grid-template-columns: 2fr 3fr;
+    align-items: center;
+    gap: 8px;
+    min-height: 46px;
+    color: var(--muted);
+  }
+  #compressPanel :is(select, input) {
+    width: 100%;
+    min-width: 0;
+    height: 40px;
+    padding-inline: 10px;
+    border: 0;
+    border-radius: 0;
+    color: var(--fg);
+    background: var(--popover);
+    font: inherit;
+  }
+  #compressPanel select { cursor: pointer; }
+  #fileStart { width: 100%; height: 46px; margin-top: 18px; background: var(--accent); color: var(--accent-fg); }
+  #fileStart:hover { background: var(--accent-hover); color: var(--accent-fg); }
+  @media (pointer: coarse) {
+    #compressPanel :is(select, input) { font-size: 16px; height: 44px; }
+    #compressPanel label { min-height: 50px; }
+  }
+  .input-wrap.input-clip-open ~ .status {
     transform: translateY(calc(var(--input-clip-height, 0px) + 12px));
   }
-  .input-wrap.input-clip-open ~ .queue,
-  .input-wrap.compress-open ~ .queue {
+  .input-wrap.input-clip-open ~ .queue {
     top: calc(100% + var(--input-clip-height, 0px) + 28px);
     max-height: max(0px, calc(var(--below-form, 50svh) - var(--input-clip-height, 0px) - 40px));
   }
-  main:has(.jobs:not(:empty)) .input-clip-panel,
-  main:has(.jobs:not(:empty)) .compress-panel {
+  main:has(.jobs:not(:empty)) .input-clip-panel {
     max-height: max(116px, calc(var(--below-form, 50svh) - 180px));
   }
   .clip-field {
@@ -814,7 +829,6 @@
     .preview-clip,
     .download-clip,
     .clip-zoom,
-    .compress-opt,
     .list-actions button {
       min-width: 44px;
       min-height: 44px;
@@ -859,8 +873,7 @@
     #format { margin-left: auto; min-width: 0; }
     #download { margin-left: auto; }
     #format:not([hidden]) ~ #download { margin-left: 0; }
-    .input-clip-panel,
-    .compress-panel { padding: 12px; }
+    .input-clip-panel { padding: 12px; }
     .clip-field { flex: 1 1 calc(50% - 4px); min-width: 0; }
     .clip-field input { width: 100%; flex: 1 1 auto; min-width: 0; font-size: 16px; }
     .clear-clip { margin-left: 0; }
@@ -883,6 +896,11 @@
   }
   @media (max-width: 365px) {
     #format { font-size: 11px; }
+    #fileTitle { font-size: 14px; }
+    #compressPanel .keycap { display: none; }
+    #compressPanel :is(select, input) { padding-inline: 5px; font-size: 14px; }
+    #compressPanel label { grid-template-columns: 1fr minmax(0, 1.65fr); }
+    .compress-drop { min-height: 54px; margin-top: 12px; }
     .download-clip .control-icon,
     .preview-clip:not(.clip-zoom) .control-icon { display: none; }
     #download { flex-basis: 44px; }
@@ -892,12 +910,9 @@
   @media (max-height: 680px) {
     main { position: relative; top: auto; left: auto; transform: none; margin: 148px auto 32px; }
     .input-clip-panel,
-    .compress-panel,
-    main:has(.jobs:not(:empty)) .input-clip-panel,
-    main:has(.jobs:not(:empty)) .compress-panel { max-height: none; overflow-y: visible; }
+    main:has(.jobs:not(:empty)) .input-clip-panel { max-height: none; overflow-y: visible; }
     .queue,
-    .input-wrap.input-clip-open ~ .queue,
-    .input-wrap.compress-open ~ .queue { max-height: none; padding-bottom: 32px; }
+    .input-wrap.input-clip-open ~ .queue { max-height: none; padding-bottom: 32px; }
   }
   @media (prefers-reduced-motion: reduce) {
     *, *::before, *::after { transition: none !important; animation: none !important; }
@@ -921,7 +936,7 @@
       <input id="soundcloudLimit" type="number" min="1" max="500" step="1" inputmode="numeric" placeholder="max" title="Max SoundCloud tracks (1-500)" aria-label="max SoundCloud tracks" autocomplete="off" data-1p-ignore data-lpignore="true" hidden disabled>
       <button id="add" type="button" hidden disabled title="Add to queue" aria-label="add to queue" data-icon="add"></button>
       <button id="clipInput" type="button" hidden disabled title="Trim clip range" aria-label="edit clip" aria-expanded="false" aria-controls="inputClipPanel" data-icon="clip"></button>
-      <button id="compress" type="button" title="Compress local video or audio" aria-label="compress file" aria-expanded="false" aria-controls="compressPanel" data-icon="compress"></button>
+      <button id="compress" type="button" title="Compress or convert files" aria-label="Compress or convert files" aria-haspopup="dialog" aria-controls="compressPanel" data-icon="upload"></button>
       <select id="format" aria-label="Download format" hidden disabled>
         <option value="mp4">Video (MP4)</option>
         <option value="original">Original (4K+)</option>
@@ -931,37 +946,6 @@
       <button id="download" type="submit" title="Start download" aria-label="download" disabled data-icon="download"><span class="btn-label">Download</span></button>
       <span class="horizon-scan" aria-hidden="true"></span>
     </form>
-    <input id="compressFile" type="file" accept="video/*,audio/*" multiple hidden tabindex="-1" aria-hidden="true">
-    <div id="compressPanel" class="compress-panel" hidden>
-      <div class="panel-head">
-        <span class="panel-title">compress file</span>
-        <button id="compressClose" class="panel-close" type="button" aria-label="close compress panel" data-icon="close"><span class="keycap" aria-hidden="true">esc</span></button>
-      </div>
-      <div class="compress-row">
-        <span class="compress-label">quality</span>
-        <div class="compress-opts" role="group" aria-label="compression quality">
-          <button class="compress-opt active" type="button" aria-pressed="true" data-compress-key="quality" data-compress-value="same">same quality</button>
-          <button class="compress-opt" type="button" aria-pressed="false" data-compress-key="quality" data-compress-value="balanced">balanced</button>
-          <button class="compress-opt" type="button" aria-pressed="false" data-compress-key="quality" data-compress-value="small">smaller</button>
-        </div>
-      </div>
-      <div class="compress-row">
-        <span class="compress-label">resolution</span>
-        <div class="compress-opts" role="group" aria-label="compression resolution">
-          <button class="compress-opt active" type="button" aria-pressed="true" data-compress-key="resolution" data-compress-value="original">original</button>
-          <button class="compress-opt" type="button" aria-pressed="false" data-compress-key="resolution" data-compress-value="1080p">1080p</button>
-          <button class="compress-opt" type="button" aria-pressed="false" data-compress-key="resolution" data-compress-value="720p">720p</button>
-        </div>
-      </div>
-      <div class="compress-row">
-        <span class="compress-label">codec</span>
-        <div class="compress-opts" role="group" aria-label="compression codec">
-          <button class="compress-opt active" type="button" aria-pressed="true" data-compress-key="codec" data-compress-value="h264">h.264</button>
-          <button class="compress-opt" type="button" aria-pressed="false" data-compress-key="codec" data-compress-value="h265">h.265</button>
-        </div>
-      </div>
-      <button id="compressChoose" class="compress-drop" type="button" data-icon="upload"><span class="btn-label">choose or drop video / audio</span></button>
-    </div>
     <div id="inputClipPanel" class="clip-panel input-clip-panel" hidden>
       <div class="panel-head">
         <span class="panel-title">clip range</span>
@@ -1001,6 +985,45 @@
   </div>
   <button id="dismissNotice" type="button" data-icon="close" aria-label="Dismiss notification"></button>
 </div>
+<dialog id="compressPanel" aria-labelledby="fileTitle">
+  <div class="panel-head">
+    <h2 id="fileTitle">Compress or convert</h2>
+    <button id="compressClose" class="panel-close" type="button" aria-label="Close file tools" data-icon="close"><span class="keycap" aria-hidden="true">esc</span></button>
+  </div>
+  <input id="compressFile" type="file" multiple hidden>
+  <button id="compressChoose" class="compress-drop" type="button" data-icon="upload" autofocus><span class="btn-label">Choose or drop files</span></button>
+  <p id="fileDetail"></p>
+  <div id="fileSettings" hidden>
+    <label>Output<select id="fileFormat"></select></label>
+    <div id="compression">
+      <label>Method<select id="method">
+        <option value="quality">By quality</option>
+        <option value="mb">Target size (MB)</option>
+        <option value="percent">% of original</option>
+      </select></label>
+      <label id="qualityField">Quality<select id="quality">
+        <option value="same">High</option>
+        <option value="balanced" selected>Balanced</option>
+        <option value="small">Smallest</option>
+      </select></label>
+      <label id="sizeField" hidden><span id="sizeLabel">Size (MB)</span><input id="targetSize" type="number" min="0.01" step="any" inputmode="decimal" required></label>
+      <div id="videoOptions">
+        <label>Resolution<select id="resolution">
+          <option value="original">Original</option>
+          <option>1080p</option>
+          <option>720p</option>
+        </select></label>
+        <label>Codec<select id="codec">
+          <option value="h264">H.264</option>
+          <option value="h265">H.265</option>
+        </select></label>
+      </div>
+    </div>
+    <p id="fileHint" role="status"></p>
+    <button id="fileStart" type="button" data-icon="download"></button>
+  </div>
+  <p id="fileError" role="alert"></p>
+</dialog>
 <script>
   const MAX_ACTIVE_JOBS = 7;
   const MAX_CLIP_SECONDS = 24 * 60 * 60;
@@ -1041,7 +1064,6 @@
     minus: 'M4 10h12',
     download: 'M10 3v9.5 M6 8.5l4 4 4-4 M4 14v3h12v-3',
     upload: 'M10 12.5V3.5 M6 7.5l4-4 4 4 M4 14v3h12v-3',
-    compress: 'M3 3l5 5 M3 8h5V3 M17 17l-5-5 M17 12h-5v5',
     clip: 'M4 4h4v4H4z M4 12h4v4H4z M8 8l8 8 M8 12l8-8',
     reset: 'M4 8.5V4 M4 8.5h4.5 M4.5 8.5l3.5-3.5h5l3.5 3.5v4l-3.5 3.5H7.5l-3-3',
     play: 'M7 4l9 6-9 6z',
@@ -1117,9 +1139,9 @@
       const [item] = ready;
       const format = item.format === 'mp3' ? 'MP3' : '';
       const heading = item.activeClip ? 'Clip ready'
-        : item.kind === 'compress' ? 'Compression complete' : 'Download ready';
+        : item.options?.format ? 'Conversion complete' : item.file ? 'Compression complete' : 'Download ready';
       noticeTitle.textContent = [heading, format, item.activeClip && clipLabel(item.activeClip)].filter(Boolean).join(' · ');
-      noticeDetail.textContent = item.title || sourceName(item.site);
+      noticeDetail.textContent = fileResult(item) || item.title || sourceName(item.site);
     } else {
       noticeTitle.textContent = ready.length + ' of ' + results.length + ' files ready';
       noticeDetail.textContent = ready.length === results.length
@@ -1136,23 +1158,16 @@
     notice.addEventListener(event, syncNoticeTimer);
   }
 
-  let nextLocalId = 1;
   let batch = null;
   let inputResolving = false;
   let inputResolveToken = 0;
   let inputClipOpen = false;
-  let compressOpen = false;
   const QUALITY_STORAGE_KEY = 'dominator.originalQuality';
   let videoFormat = 'mp4';
   let mp3Only = false;
   try {
     if (localStorage.getItem(QUALITY_STORAGE_KEY) === '1') videoFormat = 'original';
   } catch {}
-  const compressOptions = {
-    quality: 'same',
-    resolution: 'original',
-    codec: 'h264',
-  };
   let inputClipDuration = null;
   let inputClipThumbnail = null;
   let inputClipStoryboards = [];
@@ -1178,41 +1193,25 @@
   let renderQueued = false;
   let renderFrame = 0;
   let inputClipTrackState = null;
-  const rowElements = new Map();
   const items = [];
 
   function syncFloatingPanelHeight() {
     const belowForm = Math.max(0, Math.floor(window.innerHeight - form.getBoundingClientRect().bottom));
     main.style.setProperty('--below-form', belowForm + 'px');
     const clipHeight = inputClipPanel.hidden ? 0 : inputClipPanel.getBoundingClientRect().height;
-    const compressHeight = compressPanel.hidden ? 0 : compressPanel.getBoundingClientRect().height;
-    main.style.setProperty('--input-clip-height', Math.max(clipHeight, compressHeight) + 'px');
+    main.style.setProperty('--input-clip-height', clipHeight + 'px');
   }
   const inputClipResizeObserver = new ResizeObserver(syncFloatingPanelHeight);
   inputClipResizeObserver.observe(form);
   inputClipResizeObserver.observe(inputClipPanel);
-  inputClipResizeObserver.observe(compressPanel);
   window.addEventListener('resize', syncFloatingPanelHeight);
-
-  function updateCompressMenu() {
-    compressPanel.hidden = !compressOpen;
-    inputWrap.classList.toggle('compress-open', compressOpen);
-    compressButton.classList.toggle('active', compressOpen);
-    compressButton.setAttribute('aria-expanded', String(compressOpen));
-    compressPanel.querySelectorAll('[data-compress-key]').forEach((btn) => {
-      const selected = compressOptions[btn.dataset.compressKey] === btn.dataset.compressValue;
-      btn.classList.toggle('active', selected);
-      btn.setAttribute('aria-pressed', String(selected));
-    });
-    syncFloatingPanelHeight();
-  }
 
   function isVideoSite(site) {
     return site !== 'soundcloud' && site !== 'discord' && site !== 'file';
   }
 
   function canChooseFormat(item) {
-    return item.kind === 'download' && item.site !== 'discord' &&
+    return !item.file && item.site !== 'discord' &&
       (item.status === 'queued' || item.status === 'invalid' || isRetryable(item));
   }
 
@@ -1245,8 +1244,12 @@
     statusLine.classList.toggle('error', isError);
   }
 
+  function hasProgress(item) {
+    return ['uploading', 'downloading', 'compressing', 'converting'].includes(item.status);
+  }
+
   function isActive(item) {
-    return ['starting', 'uploading', 'downloading', 'compressing', 'processing'].includes(item.status);
+    return item.status === 'starting' || item.status === 'processing' || hasProgress(item);
   }
 
   function canEditClip(item) {
@@ -1334,7 +1337,6 @@
     if (showPanel) updateInputActions();
     renderInputClipTrack(showPanel);
     renderInputClipPreview(showPanel);
-    syncFloatingPanelHeight();
   }
 
   function markClipEdited(item) {
@@ -1614,10 +1616,6 @@
     form.classList.toggle('is-loading', inputResolving);
     form.setAttribute('aria-busy', inputResolving ? 'true' : 'false');
 
-    if (hasInput && compressOpen) {
-      compressOpen = false;
-      updateCompressMenu();
-    }
     if (!hasSoundCloud) soundcloudLimitInput.value = '';
     if (!canClipInput) resetInputClip();
     updateInputClipControls(canClipInput);
@@ -1635,7 +1633,7 @@
   function isIndeterminateLoading(item) {
     if (item.status === 'queued') return Boolean(item.titleLoading);
     if (item.status === 'starting' || item.status === 'processing') return true;
-    if (['uploading', 'downloading', 'compressing'].includes(item.status)) {
+    if (hasProgress(item)) {
       return item.percent === null || item.percent === undefined;
     }
     return false;
@@ -1644,7 +1642,7 @@
   function progressScale(item) {
     if (item.status === 'processing') return 1;
     if (item.status === 'starting') return 0.05;
-    if (['uploading', 'downloading', 'compressing'].includes(item.status)) return clamp((item.percent ?? 0) / 100, 0, 1);
+    if (hasProgress(item)) return clamp((item.percent ?? 0) / 100, 0, 1);
     return 0;
   }
 
@@ -1772,7 +1770,7 @@
           : 'downloading clip ';
       return label + item.percent.toFixed(1) + '%' + size + rate + left;
     }
-    if (['uploading', 'compressing'].includes(item.status) && typeof item.percent === 'number') {
+    if (hasProgress(item) && typeof item.percent === 'number') {
       return item.status + ' ' + Math.floor(item.percent) + '%';
     }
     if (!clip) return item.status;
@@ -1793,9 +1791,18 @@
     return formatClipTime(clip.start) + '–' + formatClipTime(clip.end);
   }
 
+  function fileResult(item) {
+    if (!item.output) return '';
+    const size = formatFileSize(item.output.bytes);
+    if (item.options.format) return item.output.format.toUpperCase() + ' · ' + size;
+    const saved = Math.floor(100 * (1 - item.output.bytes / item.file.size));
+    return formatFileSize(item.file.size) + ' → ' + size + ' · ' + saved + '% smaller';
+  }
+
   function paintClipTag(tag, item) {
     const clip = rowClip(item);
     const parts = [];
+    if (item.file) parts.push(fileResult(item) || item.options.format?.toUpperCase() || 'Compress');
     const format = rowFormat(item);
     if (format === 'original') parts.push('original quality');
     if (format === 'mp3') parts.push('MP3');
@@ -1806,7 +1813,7 @@
 
   // Clip edits skip full renders to keep typing and dragging smooth.
   function refreshClipTag(item) {
-    const tag = rowElements.get(item.localId)?.querySelector('.job-clip');
+    const tag = item.row?.querySelector('.job-clip');
     if (tag) paintClipTag(tag, item);
   }
 
@@ -1847,7 +1854,7 @@
     }
 
     if ((item.status === 'queued' || isRetryable(item)) && !(item.clipOpen && canEditClip(item))) {
-      const label = item.kind === 'compress' ? 'Compress this file'
+      const label = item.options?.format ? 'Convert this file' : item.file ? 'Compress this file'
         : rowFormat(item) === 'mp3' ? 'Download MP3 audio' : 'Download this item';
       const start = addButton('download-one', 'download', label, () => startSingleItem(item));
       start.disabled = batch !== null || active >= MAX_ACTIVE_JOBS;
@@ -2744,9 +2751,7 @@
 
   function renderAndRestoreClipFocus(item, field, selectionStart, selectionEnd) {
     render();
-    const input = jobsList.querySelector(
-      '[data-local-id="' + item.localId + '"] [data-clip-field="' + field + '"]',
-    );
+    const input = item.row?.querySelector('[data-clip-field="' + field + '"]');
     if (!input) return;
     input.focus();
     if (selectionStart !== null && selectionEnd !== null) {
@@ -2766,7 +2771,7 @@
   // Progress ticks only change the bar and status text, so patch those in
   // place instead of rebuilding every row.
   function patchProgress(item) {
-    const row = rowElements.get(item.localId);
+    const row = item.row;
     const bar = row?.querySelector('.bar');
     const fill = bar?.querySelector('div');
     const state = row?.querySelector('.job-state');
@@ -2792,19 +2797,20 @@
       return;
     }
     renderQueued = false;
-    const reusableVideos = new Map();
-    for (const row of jobsList.querySelectorAll('.job[data-local-id]')) {
-      const video = row.querySelector('.clip-preview-player');
-      if (video) reusableVideos.set(row.dataset.localId, video);
-    }
     const active = activeCount();
-    rowElements.clear();
-    const nodes = items.map((item) => {
+    // Only active jobs and open editors need continuous updates. A playlist can
+    // have hundreds of idle tracks, so leave their controls and focus in place.
+    const locked = batch ? 'batch' : active >= MAX_ACTIVE_JOBS ? 'full' : '';
+    for (const item of items) {
+      const stable = item.status === 'complete' ||
+        (item.status === 'queued' && !item.titleLoading && !item.clipOpen && !hasClipText(item));
+      const previous = item.drawn;
+      if (stable && previous?.status === item.status && previous.title === item.title &&
+          previous.format === rowFormat(item) && previous.locked === locked) continue;
+      item.drawn = stable ? { status: item.status, title: item.title, format: rowFormat(item), locked } : null;
       const row = document.createElement('section');
-      rowElements.set(item.localId, row);
       const indeterminate = isIndeterminateLoading(item);
       row.className = 'job';
-      row.dataset.localId = String(item.localId);
       row.classList.toggle('complete', item.status === 'complete');
       row.classList.toggle('is-loading', indeterminate);
       row.classList.toggle('title-loading', Boolean(item.titleLoading));
@@ -2844,7 +2850,7 @@
       row.append(top);
 
       if (canEditClip(item) && item.clipOpen) {
-        row.append(renderClipPanel(item, reusableVideos.get(String(item.localId)) || null));
+        row.append(renderClipPanel(item, item.row?.querySelector('.clip-preview-player') || null));
       }
 
       if (isActive(item) || indeterminate) {
@@ -2864,9 +2870,10 @@
         text.append(state);
       }
 
-      return row;
-    });
-    jobsList.replaceChildren(...nodes);
+      if (item.row) item.row.replaceWith(row);
+      else jobsList.append(row);
+      item.row = row;
+    }
     updateControls();
   }
 
@@ -2886,8 +2893,6 @@
     const end = video ? clipEnd || (linkedClip?.end != null ? formatClipTime(linkedClip.end) : '') : '';
     const needsMetadata = !title && site !== 'soundcloud' && site !== 'file' && (!skipMetadata || Boolean(start || end));
     const item = {
-      localId: nextLocalId,
-      kind: site === 'file' ? 'compress' : 'download',
       site,
       file: null,
       upload: null,
@@ -2928,16 +2933,15 @@
       source: null,
       metadataPromise: null,
     };
-    nextLocalId += 1;
     items.push(item);
     if (needsMetadata) item.metadataPromise = loadTitle(item);
     return item;
   }
 
-  function queueFile(file) {
+  function queueFile(file, options) {
     const item = queueItem({ url: file.name, site: 'file', title: file.name });
     item.file = file;
-    item.compressOptions = { ...compressOptions };
+    item.options = options;
     return item;
   }
 
@@ -3313,13 +3317,13 @@
     const isCurrent = () => item.attempt === attempt && items.includes(item);
 
     // Freeze the format before waiting for metadata or starting the request.
-    if (item.kind === 'download') item.format = downloadFormat(item.site);
+    if (!item.file) item.format = downloadFormat(item.site);
     item.status = 'starting';
     item.error = null;
     render();
 
-    if (item.kind === 'compress') {
-      await startCompress(item);
+    if (item.file) {
+      await startUpload(item);
       return;
     }
 
@@ -3388,13 +3392,7 @@
     return new Promise((resolve, reject) => {
       const request = new XMLHttpRequest();
       item.upload = request;
-      const opts = item.compressOptions || compressOptions;
-      const query = new URLSearchParams({
-        name: item.file.name,
-        quality: opts.quality,
-        resolution: opts.resolution,
-        codec: opts.codec,
-      });
+      const query = new URLSearchParams({ name: item.file.name, ...item.options });
       request.open('POST', '/api/compress?' + query.toString());
       request.setRequestHeader('content-type', 'application/octet-stream');
       request.upload.onprogress = (event) => {
@@ -3418,7 +3416,7 @@
     });
   }
 
-  async function startCompress(item) {
+  async function startUpload(item) {
     const attempt = item.attempt;
     const isCurrent = () => item.attempt === attempt && items.includes(item);
     item.status = 'uploading';
@@ -3485,8 +3483,8 @@
         item.totalBytes = progress.totalBytes;
         item.bytesPerSecond = progress.bytesPerSecond ?? null;
         item.etaSeconds = progress.etaSeconds ?? null;
-      } else if (progress.stage === 'compressing') {
-        item.status = 'compressing';
+      } else if (progress.stage === 'compressing' || progress.stage === 'converting') {
+        item.status = progress.stage;
         item.percent = progress.percent;
       } else {
         item.status = 'processing';
@@ -3494,8 +3492,11 @@
       patchProgress(item);
     });
 
-    source.addEventListener('done', () => {
+    source.addEventListener('done', (event) => {
       if (!isLive()) return;
+      if (item.file && event.data !== 'done') {
+        try { item.output = JSON.parse(event.data); } catch {}
+      }
       // The browser owns the save dialog. We only know the file is ready.
       downloadFile(item);
       finishItem(item, 'complete');
@@ -3620,6 +3621,7 @@
     stopConnections(item);
     const index = items.indexOf(item);
     if (index !== -1) items.splice(index, 1);
+    item.row?.remove();
     render();
     void cancelServerJob(item);
   }
@@ -3636,7 +3638,10 @@
         if (item.jobId) void cancelServerJob(item);
       }
     }
-    if (clear) items.length = 0;
+    if (clear) {
+      items.length = 0;
+      jobsList.replaceChildren();
+    }
     setStatus('');
     render();
   }
@@ -3647,16 +3652,6 @@
   addButton.addEventListener('click', () => {
     void queueInput();
   });
-
-  function startCompressFiles(fileList) {
-    const files = [...fileList];
-    if (files.length === 0) return;
-    compressOpen = false;
-    updateCompressMenu();
-    const queued = files.map(queueFile);
-    render();
-    for (const item of queued) startSingleItem(item);
-  }
 
   formatSelect.addEventListener('change', () => {
     const format = formatSelect.value;
@@ -3670,55 +3665,162 @@
     render();
   });
 
-  compressButton.addEventListener('click', () => {
-    compressOpen = !compressOpen;
-    if (compressOpen && inputClipOpen) {
-      inputClipOpen = false;
-      updateControls();
+  const fileFormat = document.getElementById('fileFormat');
+  const fileSettings = document.getElementById('fileSettings');
+  const fileStart = document.getElementById('fileStart');
+  const fileDetail = document.getElementById('fileDetail');
+  const fileError = document.getElementById('fileError');
+  const method = document.getElementById('method');
+  const targetSize = document.getElementById('targetSize');
+  let selectedFiles = [];
+  let formats;
+
+  function updateFileSettings() {
+    const compress = fileFormat.value === 'compress';
+    const byQuality = method.value === 'quality';
+    document.getElementById('compression').hidden = !compress;
+    document.getElementById('qualityField').hidden = !byQuality;
+    document.getElementById('sizeField').hidden = byQuality;
+    document.getElementById('sizeLabel').textContent = method.value === 'mb' ? 'Size (MB)' : 'Keep (%)';
+    targetSize.max = method.value === 'mb' ? '4096' : '99';
+    targetSize.setCustomValidity('');
+    const output = fileFormat.value.toUpperCase();
+    let hint = '';
+    if (compress && !byQuality) {
+      const percent = method.value === 'percent';
+      const value = targetSize.valueAsNumber;
+      if (!percent && selectedFiles.some(file => file.size <= value * 1e6)) {
+        targetSize.setCustomValidity('Choose a size smaller than each original file.');
+      }
+      if (targetSize.validity.valid && selectedFiles.length === 1) {
+        const bytes = selectedFiles[0].size;
+        const target = percent ? bytes * value / 100 : value * 1e6;
+        hint = 'Up to ' + formatFileSize(target) + ' · ' + Math.floor((1 - target / bytes) * 100) + '% smaller';
+      }
+    } else if (!compress) {
+      const hasPdf = selectedFiles.some(file => /\.pdf$/i.test(file.name));
+      if (hasPdf && output === 'JPG') hint = 'Multiple pages download as a ZIP of JPGs.';
+      else if (selectedFiles.some(file => /\.(pdf|docx|epub)$/i.test(file.name))) {
+        hint = 'Text only. Layout and images are omitted. Scans need OCR.';
+      } else if (output === 'SVG') hint = 'Traces shapes. Best for simple artwork.';
     }
-    updateCompressMenu();
-  });
+    document.getElementById('fileHint').textContent = hint;
+    setButtonLabel(fileStart, compress ? 'Compress' : 'Convert to ' + output);
+  }
 
-  compressPanel.addEventListener('click', (event) => {
-    const button = event.target.closest('button[data-compress-key]');
-    if (!button) return;
-    compressOptions[button.dataset.compressKey] = button.dataset.compressValue;
-    updateCompressMenu();
-  });
+  function formatFileSize(bytes) {
+    return bytes >= 1e6 ? Number((bytes / 1e6).toFixed(2)) + ' MB' : Math.ceil(bytes / 1000) + ' KB';
+  }
 
-  compressChooseButton.addEventListener('click', () => {
-    compressFileInput.click();
+  async function selectFiles(files) {
+    selectedFiles = files;
+    fileSettings.hidden = true;
+    fileError.textContent = '';
+    const size = files.reduce((total, file) => total + file.size, 0);
+    setButtonLabel(compressChooseButton, files.length === 1 ? files[0].name : files.length + ' files');
+    fileDetail.textContent = formatFileSize(size) + ' · Choose again to replace';
+    try {
+      formats ??= await fetch('/api/formats').then(response => response.json());
+    } catch {
+      fileError.textContent = 'Could not load formats. Choose the files again.';
+      return;
+    }
+    if (selectedFiles !== files) return;
+    const rules = files.map(file => {
+      const extension = file.name.split('.').pop().toLowerCase();
+      const rule = formats.find(entry => entry.inputs.includes(extension));
+      return { rule, extension };
+    });
+    const media = rules.every(({ rule }) => rule?.engine === 'ffmpeg');
+    const outputs = (rules[0].rule?.outputs || []).filter(output =>
+      rules.every(({ rule, extension }) => rule?.outputs.includes(output) && extension !== output));
+    if (!media && !outputs.length) {
+      fileError.textContent = files.length === 1 ? 'Unsupported file type.' : 'Choose files that share an output format.';
+      return;
+    }
+    const video = rules.some(({ rule }) => rule.outputs.includes('mp4'));
+    const audio = rules.some(({ rule }) => !rule.outputs.includes('mp4'));
+    document.getElementById('videoOptions').hidden = !video;
+    fileFormat.replaceChildren();
+    if (media) {
+      const label = video ? (audio ? 'MP4 / MP3' : 'MP4') : 'MP3';
+      fileFormat.add(new Option('Compress · ' + label, 'compress'));
+    }
+    for (const output of outputs) {
+      const label = output === 'docx' ? 'Word (DOCX)' : output.toUpperCase();
+      fileFormat.add(new Option(label, output));
+    }
+    fileSettings.hidden = false;
+    updateFileSettings();
+  }
+
+  function openFiles(files = []) {
+    if (!compressPanel.open) {
+      selectedFiles = [];
+      fileError.textContent = '';
+      fileSettings.hidden = true;
+      fileDetail.textContent = 'Video, audio, images, PDFs, DOCX and EPUB';
+      setButtonLabel(compressChooseButton, 'Choose or drop files');
+      compressPanel.showModal();
+    }
+    if (files.length) void selectFiles([...files]);
+  }
+
+  fileFormat.addEventListener('change', updateFileSettings);
+  method.addEventListener('change', () => {
+    targetSize.value = method.value === 'percent' ? '60' : '25';
+    updateFileSettings();
+  });
+  targetSize.addEventListener('input', updateFileSettings);
+  fileStart.addEventListener('click', () => {
+    let options = { format: fileFormat.value };
+    if (fileFormat.value === 'compress') {
+      if (method.value !== 'quality' && !targetSize.reportValidity()) return;
+      options = {
+        resolution: document.getElementById('resolution').value,
+        codec: document.getElementById('videoOptions').hidden ? 'h264' : document.getElementById('codec').value,
+        ...(method.value === 'quality'
+          ? { quality: document.getElementById('quality').value }
+          : { unit: method.value, value: targetSize.value }),
+      };
+    }
+    const queued = selectedFiles.map(file => queueFile(file, options));
+    compressPanel.close();
+    if (queued.length === 1 && !batch && activeCount() < MAX_ACTIVE_JOBS) startSingleItem(queued[0]);
+    else startBatch(queued);
+  });
+  compressButton.addEventListener('click', () => openFiles());
+  compressCloseButton.addEventListener('click', () => compressPanel.close());
+  compressPanel.addEventListener('close', () => { selectedFiles = []; });
+  compressPanel.addEventListener('click', event => {
+    if (event.target !== compressPanel) return;
+    const box = compressPanel.getBoundingClientRect();
+    if (event.clientX < box.left || event.clientX > box.right ||
+        event.clientY < box.top || event.clientY > box.bottom) compressPanel.close();
+  });
+  compressChooseButton.addEventListener('click', () => compressFileInput.click());
+  compressFileInput.addEventListener('change', () => {
+    openFiles(compressFileInput.files);
+    compressFileInput.value = '';
   });
 
   window.addEventListener('dragover', (event) => {
-    if (event.dataTransfer?.types?.includes('Files')) {
-      event.preventDefault();
-      if (compressOpen) compressChooseButton.classList.add('dragging');
-    }
+    if (!event.dataTransfer?.types.includes('Files')) return;
+    event.preventDefault();
+    compressChooseButton.classList.add('dragging');
   });
   window.addEventListener('dragleave', (event) => {
     if (event.relatedTarget === null) compressChooseButton.classList.remove('dragging');
   });
   window.addEventListener('drop', (event) => {
     compressChooseButton.classList.remove('dragging');
-    if (event.dataTransfer?.files?.length) {
-      event.preventDefault();
-      startCompressFiles(event.dataTransfer.files);
-    }
-  });
-
-  compressFileInput.addEventListener('change', () => {
-    const files = [...compressFileInput.files];
-    compressFileInput.value = '';
-    startCompressFiles(files);
+    if (!event.dataTransfer?.files.length) return;
+    event.preventDefault();
+    openFiles(event.dataTransfer.files);
   });
 
   clipInputButton.addEventListener('click', () => {
     inputClipOpen = !inputClipOpen;
-    if (inputClipOpen && compressOpen) {
-      compressOpen = false;
-      updateCompressMenu();
-    }
     if (inputClipOpen) populateInputClipFromUrl();
     updateControls();
     if (inputClipOpen) {
@@ -3829,41 +3931,19 @@
   window.addEventListener('pointerup', endClipDrag);
   window.addEventListener('pointercancel', endClipDrag);
 
-  compressCloseButton.addEventListener('click', () => {
-    compressOpen = false;
-    updateCompressMenu();
-    compressButton.focus();
-  });
-
   inputClipCloseButton.addEventListener('click', () => {
     inputClipOpen = false;
     updateControls();
     clipInputButton.focus();
   });
 
-  document.addEventListener('click', (event) => {
-    if (
-      compressOpen &&
-      !compressPanel.contains(event.target) &&
-      !compressButton.contains(event.target) &&
-      event.target !== compressFileInput
-    ) {
-      compressOpen = false;
-      updateCompressMenu();
-    }
-  });
-
   window.addEventListener('keydown', (event) => {
-    if (event.key !== 'Escape') return;
+    if (event.key !== 'Escape' || compressPanel.open) return;
     if (!notice.hidden) {
       dismissNotice();
       return;
     }
-    if (compressOpen) {
-      compressOpen = false;
-      updateCompressMenu();
-      compressButton.focus();
-    } else if (inputClipOpen) {
+    if (inputClipOpen) {
       inputClipOpen = false;
       updateControls();
       clipInputButton.focus();
@@ -3871,10 +3951,6 @@
   });
 
   urlInput.addEventListener('input', () => {
-    if (compressOpen && urlInput.value.trim().length > 0) {
-      compressOpen = false;
-      updateCompressMenu();
-    }
     resetInputMetadataIfUrlChanged();
     resetInputClipIfVideoChanged();
     populateInputClipFromUrl();

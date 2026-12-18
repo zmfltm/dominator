@@ -8,7 +8,7 @@ export type ProgressEvent =
       etaSeconds?: number;
     }
   | { stage: 'processing' }
-  | { stage: 'compressing'; percent: number | null };
+  | { stage: 'compressing' | 'converting'; percent: number | null };
 
 const DOWNLOAD_RE = /^\[download\]\s+(\d+(?:\.\d+)?)%(?:\s+of\s+~?\s*([\d.]+)\s*([KMGT]?i?B))?/i;
 const SPEED_RE = /\sat\s+([\d.]+)\s*([KMGT]?i?B)\/s/i;
