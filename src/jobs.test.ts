@@ -207,6 +207,19 @@ describe('clip args', () => {
     expect(args.slice(-2)).toEqual(['--', url]);
   });
 
+  it('extracts MP3 from the best available audio and keeps the SoundCloud track number', () => {
+    const args = buildYtDlpArgs({
+      url: 'https://soundcloud.com/artist/track',
+      format: 'mp3',
+      playlist: { index: 5, count: 120 },
+    }, '/tmp/dominator-test');
+
+    expect(args[args.indexOf('-f') + 1]).toBe('bestaudio/best');
+    expect(args).toContain('-x');
+    expect(args[args.indexOf('--audio-format') + 1]).toBe('mp3');
+    expect(args[args.indexOf('-o') + 1]).toBe('/tmp/dominator-test/005 - %(title)s.%(ext)s');
+  });
+
   it('keeps SoundCloud audio in the best source format and prefixes playlist order', () => {
     const url = 'https://soundcloud.com/artist/track';
     const args = buildYtDlpArgs(

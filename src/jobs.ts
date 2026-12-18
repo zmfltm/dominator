@@ -112,7 +112,7 @@ const FORMAT_ARGS: Record<JobRequest['format'], string[]> = {
   // in whatever codec it serves. yt-dlp picks the merge container (often
   // WebM or MKV for VP9/AV1), so nothing is re-encoded.
   original: ['-f', 'bv*+ba/b'],
-  mp3: ['-x', '--audio-format', 'mp3', '--audio-quality', '0'],
+  mp3: ['-f', 'bestaudio/best', '-x', '--audio-format', 'mp3', '--audio-quality', '0'],
   audio: ['-f', 'bestaudio/best'],
 };
 

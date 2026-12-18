@@ -117,13 +117,14 @@ export function parseJobRequest(body: unknown): ParseResult {
   if (!ALLOWED_HOSTS.has(parsed.hostname)) {
     return { ok: false, error: 'only YouTube, Twitter/X, Instagram, TikTok, Reddit, SoundCloud, and Discord audio attachment URLs are supported' };
   }
-  if (format === 'audio' && !SOUNDCLOUD_HOSTS.has(parsed.hostname)) {
+  const soundCloud = SOUNDCLOUD_HOSTS.has(parsed.hostname);
+  if (format === 'audio' && !soundCloud) {
     return { ok: false, error: 'best audio is only supported for SoundCloud URLs' };
   }
   if (format === 'audio' && parsedClip.value) {
     return { ok: false, error: 'best-quality SoundCloud audio does not support clips' };
   }
-  if (parsedPlaylist.value && format !== 'audio') {
+  if (parsedPlaylist.value && (!soundCloud || (format !== 'audio' && format !== 'mp3'))) {
     return { ok: false, error: 'playlist positions are only supported for SoundCloud audio' };
   }
   // Pass on the WHATWG-normalized URL, not the raw string. yt-dlp parses URLs
@@ -140,53 +141,19 @@ export function parseJobRequest(body: unknown): ParseResult {
   };
 }
 
-export function isYouTubeUrl(value: string): boolean {
+function matchesHttpHost(value: string, hosts: ReadonlySet<string>): boolean {
   try {
-    const parsed = new URL(value);
-    return (
-      (parsed.protocol === 'https:' || parsed.protocol === 'http:') &&
-      YOUTUBE_HOSTS.has(parsed.hostname)
-    );
+    const { protocol, hostname } = new URL(value);
+    return (protocol === 'https:' || protocol === 'http:') && hosts.has(hostname);
   } catch {
     return false;
   }
 }
 
-export function isTwitterUrl(value: string): boolean {
-  try {
-    const parsed = new URL(value);
-    return (
-      (parsed.protocol === 'https:' || parsed.protocol === 'http:') &&
-      TWITTER_HOSTS.has(parsed.hostname)
-    );
-  } catch {
-    return false;
-  }
-}
-
-export function isRedditUrl(value: string): boolean {
-  try {
-    const parsed = new URL(value);
-    return (
-      (parsed.protocol === 'https:' || parsed.protocol === 'http:') &&
-      REDDIT_HOSTS.has(parsed.hostname)
-    );
-  } catch {
-    return false;
-  }
-}
-
-export function isSoundCloudUrl(value: string): boolean {
-  try {
-    const parsed = new URL(value);
-    return (
-      (parsed.protocol === 'https:' || parsed.protocol === 'http:') &&
-      SOUNDCLOUD_HOSTS.has(parsed.hostname)
-    );
-  } catch {
-    return false;
-  }
-}
+export const isYouTubeUrl = (value: string) => matchesHttpHost(value, YOUTUBE_HOSTS);
+export const isTwitterUrl = (value: string) => matchesHttpHost(value, TWITTER_HOSTS);
+export const isRedditUrl = (value: string) => matchesHttpHost(value, REDDIT_HOSTS);
+export const isSoundCloudUrl = (value: string) => matchesHttpHost(value, SOUNDCLOUD_HOSTS);
 
 function parsePlaylistPosition(playlist: unknown):
   | { ok: true; value?: PlaylistPosition }

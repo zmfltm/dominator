@@ -24,10 +24,10 @@ docker compose up -d --build
 ## Use
 
 - Paste links and press Enter to start downloading, or click + to queue them first.
-- Use clip to select part of a video.
-- Videos save as H.264 MP4 by default (up to 1080p on YouTube). Turn on the 4K button for original quality: the highest resolution and frame rate the site offers, in its own codec (often AV1 or VP9 in WebM or MKV), with no re-encode on full downloads. The setting is remembered and applies to rows that have not started yet.
+- After pasting a link, choose **Audio only (MP3)** in the format menu to save just the sound. Use the scissors to select a clip for video or MP3. Format changes apply to pending downloads and retries, including queued tracks.
+- **Video (MP4)** saves H.264 by default (up to 1080p on YouTube). **Original (4K+)** requests the highest resolution and frame rate available in the site's own codec, without re-encoding full downloads. The app remembers your video preference. MP3 mode lasts until you switch formats or reload the page.
 - Click compress to pick local video or audio files. They upload, shrink with ffmpeg (video to MP4, audio to MP3), and download back. Needs ffprobe, which ships with ffmpeg.
-- SoundCloud playlists and user likes (e.g. `https://soundcloud.com/<username>/likes`) save as individual tracks in their original audio format. Enter a number in the `max` field next to a SoundCloud link to cap how many latest tracks are queued (1-500).
+- SoundCloud playlists and user likes (e.g. `https://soundcloud.com/<username>/likes`) save as numbered tracks in their source format unless you select MP3. Enter a number in the `max` field next to a SoundCloud link to cap how many latest tracks are queued (1-500).
 - For original SoundCloud uploads (such as artist-enabled WAV/FLAC downloads), set one of `DOMINATOR_SOUNDCLOUD_OAUTH_TOKEN`, `DOMINATOR_SOUNDCLOUD_COOKIES_FILE`, or `DOMINATOR_SOUNDCLOUD_COOKIES_FROM_BROWSER` before starting the server. Auth is sent only for SoundCloud URLs.
 - For Reddit links that require authentication, set `DOMINATOR_REDDIT_COOKIES_FILE` to an exported Netscape cookies file before starting the server. Only Reddit-domain cookies are copied and sent for Reddit URLs.
 - For Discord, paste the attachment link, not the message link. Audio saves as MP3. Copy a fresh link if it expires.
