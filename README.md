@@ -24,7 +24,9 @@ docker compose up -d --build
 ## Use
 
 - Paste links and press Enter to start downloading, or click + to queue them first.
-- After pasting a link, choose **Audio only (MP3)** in the format menu to save just the sound. Use the scissors to select a clip for video or MP3. Format changes apply to pending downloads and retries, including queued tracks.
+- After pasting a link, choose **Audio only (MP3)** in the format menu to save just the sound. Format changes apply to pending downloads and retries, including queued tracks.
+- To trim a video or MP3, click the scissors, drag the handles or enter times, then choose **Preview** or **Download clip**. Pressing Enter in a time field downloads the selected clip.
+- A popup confirms when a file is ready or shows how many files in a batch are ready. Check your browser's downloads for the saved files.
 - **Video (MP4)** saves H.264 by default (up to 1080p on YouTube). **Original (4K+)** requests the highest resolution and frame rate available in the site's own codec, without re-encoding full downloads. The app remembers your video preference. MP3 mode lasts until you switch formats or reload the page.
 - Click compress to pick local video or audio files. They upload, shrink with ffmpeg (video to MP4, audio to MP3), and download back. Needs ffprobe, which ships with ffmpeg.
 - SoundCloud playlists and user likes (e.g. `https://soundcloud.com/<username>/likes`) save as numbered tracks in their source format unless you select MP3. Enter a number in the `max` field next to a SoundCloud link to cap how many latest tracks are queued (1-500).
