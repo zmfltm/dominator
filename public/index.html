@@ -1337,7 +1337,8 @@
     syncFloatingPanelHeight();
   }
 
-  function clearClipValidation(item) {
+  function markClipEdited(item) {
+    item.clipEdited = true;
     const wasInvalid = item.status === 'invalid';
     if (wasInvalid) item.status = 'queued';
     item.error = null;
@@ -1519,7 +1520,7 @@
   }
 
   function populateInputClipFromUrl() {
-    if (hasInputClipText()) return;
+    if (inputClipUserSet || hasInputClipText()) return;
     applyClipRangeToInput(clipRangeFromUrl(firstInputUrl()));
   }
 
@@ -2640,7 +2641,7 @@
         item[key] = input.value;
         resetClipView(item.clipView);
         item.clipView.focus = field;
-        if (clearClipValidation(item)) {
+        if (markClipEdited(item)) {
           renderAndRestoreClipFocus(item, field, input.selectionStart, input.selectionEnd);
         } else if (canEditClip(item)) {
           refreshTrack();
@@ -2671,7 +2672,7 @@
       if (item.clipPreviewReplayTimer) clearTimeout(item.clipPreviewReplayTimer);
       item.clipPreviewReplayTimer = null;
       item.clipView = newClipView();
-      clearClipValidation(item);
+      markClipEdited(item);
       render();
     });
 
@@ -2723,7 +2724,7 @@
         item.clipEnd = end;
         startInput.value = start;
         endInput.value = end;
-        clearClipValidation(item);
+        markClipEdited(item);
         updateRowActions();
         refreshClipTag(item);
         updateControls();
@@ -2875,11 +2876,12 @@
     title = null,
     clipStart = '',
     clipEnd = '',
+    clipEdited = false,
     playlist = null,
     skipMetadata = false,
   }) {
     const video = isVideoSite(site);
-    const linkedClip = video ? clipRangeFromUrl(url) : null;
+    const linkedClip = video && !clipEdited ? clipRangeFromUrl(url) : null;
     const start = video ? clipStart || (linkedClip?.start != null ? formatClipTime(linkedClip.start) : '') : '';
     const end = video ? clipEnd || (linkedClip?.end != null ? formatClipTime(linkedClip.end) : '') : '';
     const needsMetadata = !title && site !== 'soundcloud' && site !== 'file' && (!skipMetadata || Boolean(start || end));
@@ -2909,6 +2911,7 @@
       status: 'queued',
       clipStart: start,
       clipEnd: end,
+      clipEdited,
       clipOpen: Boolean(start || end),
       percent: null,
       downloadedBytes: null,
@@ -2955,7 +2958,7 @@
         item.duration = clipDurationFromMetadata(data);
         item.thumbnail = safeThumbnailUrl(data.thumbnail) || null;
         item.storyboards = sanitizeStoryboards(data.storyboards);
-        if (isVideoSite(item.site)) {
+        if (isVideoSite(item.site) && !item.clipEdited) {
           if (data.clip && !hasClipText(item)) {
             item.clipStart = formatClipTime(data.clip.start);
             item.clipEnd = formatClipTime(data.clip.end);
@@ -3138,6 +3141,7 @@
       inputClipDuration = clipDurationFromMetadata(data);
       inputClipThumbnail = safeThumbnailUrl(data.thumbnail) || null;
       inputClipStoryboards = sanitizeStoryboards(data.storyboards);
+      if (inputClipUserSet) return;
       if (data.clip && !hasInputClipText()) {
         inputClipStart.value = formatClipTime(data.clip.start);
         inputClipEnd.value = formatClipTime(data.clip.end);
@@ -3170,9 +3174,12 @@
     if (inputResolving) return null;
     const urls = inputUrls();
     if (urls.length === 0) return [];
-    const applySharedClip = inputClipUserSet || urls.length === 1;
-    const clipStart = applySharedClip ? inputClipStart.value.trim() : '';
-    const clipEnd = applySharedClip ? inputClipEnd.value.trim() : '';
+    // A cleared field is an explicit edit, not a request for URL defaults.
+    const clipEdited = inputClipUserSet;
+    const applySharedClip = clipEdited || urls.length === 1;
+    const selection = urls.length === 1 && clipEdited ? clipPayload(inputRange()).clip : null;
+    const clipStart = selection ? formatClipTime(selection.start) : applySharedClip ? inputClipStart.value.trim() : '';
+    const clipEnd = selection ? formatClipTime(selection.end) : applySharedClip ? inputClipEnd.value.trim() : '';
     const limitText = soundcloudLimitInput.value.trim();
     let soundcloudLimit = undefined;
     const hasSoundCloud = urls.some((url) => sourceForUrl(url) === 'soundcloud');
@@ -3206,6 +3213,7 @@
             site,
             clipStart,
             clipEnd,
+            clipEdited,
             skipMetadata: autoStart,
           }));
           continue;
@@ -3304,7 +3312,6 @@
     item.attempt = attempt;
     const isCurrent = () => item.attempt === attempt && items.includes(item);
 
-    batch?.add(item);
     // Freeze the format before waiting for metadata or starting the request.
     if (item.kind === 'download') item.format = downloadFormat(item.site);
     item.status = 'starting';
@@ -3563,13 +3570,15 @@
   }
 
   function runQueue() {
-    while (activeCount() < MAX_ACTIVE_JOBS) {
-      const item = items.find((candidate) => candidate.status === 'queued');
-      if (!item) break;
+    if (!batch) return;
+    for (const item of batch) {
+      if (item.status !== 'queued') continue;
+      if (activeCount() >= MAX_ACTIVE_JOBS) break;
       void startItem(item);
     }
-    if (batch && queuedCount() === 0 && activeCount() === 0) {
-      showReadyNotice([...batch]);
+    const members = batch && [...batch];
+    if (members && !members.some((item) => item.status === 'queued' || isActive(item))) {
+      showReadyNotice(members);
       batch = null;
     }
     render();
@@ -3607,7 +3616,7 @@
       return;
     }
 
-    item.status = 'canceled';
+    if (item.status === 'queued') batch?.delete(item);
     stopConnections(item);
     const index = items.indexOf(item);
     if (index !== -1) items.splice(index, 1);
@@ -3706,7 +3715,6 @@
 
   clipInputButton.addEventListener('click', () => {
     inputClipOpen = !inputClipOpen;
-    if (inputClipOpen) inputClipUserSet = true;
     if (inputClipOpen && compressOpen) {
       compressOpen = false;
       updateCompressMenu();
@@ -3745,17 +3753,14 @@
   inputClipDownloadButton.addEventListener('click', async () => {
     const queued = await queueInput();
     if (!queued) return;
-    if (queued.length > 1 && queued.length === queuedCount()) {
-      startBatch();
-      return;
-    }
-    for (const item of queued) startSingleItem(item);
+    if (queued.length > 1) startBatch(queued);
+    else if (queued.length === 1) startSingleItem(queued[0]);
   });
 
   inputClipClear.addEventListener('click', () => {
     inputClipStart.value = '';
     inputClipEnd.value = '';
-    inputClipUserSet = false;
+    inputClipUserSet = true;
     inputClipPreviewOpen = false;
     inputClipPreviewAutoPlay = false;
     resetClipView(inputClipView);
@@ -3787,8 +3792,11 @@
     startBatch();
   }
 
-  function startBatch() {
+  function startBatch(selection = items) {
     batch ??= new Set();
+    for (const item of selection) {
+      if (item.status === 'queued') batch.add(item);
+    }
     runQueue();
   }
 
