@@ -17,20 +17,16 @@
   }
   :root {
     color-scheme: dark;
-    --bg: #090a0d;
-    --surface: #0e1117;
-    --surface-raised: #141923;
-    --popover: #0d1016;
-    --control: #131822;
-    --control-hover: #1b2230;
+    --bg: #080c12;
+    --surface: #101722;
+    --popover: #141e2b;
+    --control-hover: rgba(160, 207, 255, 0.08);
     --fg: #e8eff8;
     --muted: #93a4bc;
     --dim: #65768e;
     --line: rgba(140, 198, 232, 0.16);
-    --line-subtle: rgba(140, 198, 232, 0.09);
     --line-strong: rgba(76, 205, 255, 0.44);
     --ring: rgba(232, 239, 248, 0.55);
-    --muted-surface: rgba(140, 198, 232, 0.08);
     --accent: #4ccdff;
     --accent-hover: #70d8ff;
     --accent-fg: #050a0f;
@@ -39,31 +35,21 @@
     --glow: rgba(76, 205, 255, 0.48);
     --error: #f07178;
     --error-soft: rgba(240, 113, 120, 0.13);
-    --error-line: rgba(240, 113, 120, 0.44);
-    --reg-mark: rgba(140, 198, 232, 0.46);
-    --shadow-btn:
-      inset 0 1px 0 rgba(255, 255, 255, 0.065),
-      inset 0 -1px 0 rgba(0, 0, 0, 0.28),
-      0 0 0 0.5px rgba(0, 0, 0, 0.5);
-    --shadow-btn-primary:
-      inset 0 1px 0 rgba(255, 255, 255, 0.36),
-      inset 0 -1px 0 rgba(0, 0, 0, 0.22),
-      0 0 0 0.5px rgba(0, 0, 0, 0.45);
-    --shadow-btn-press: inset 0 1px 2px rgba(0, 0, 0, 0.38);
-    --shadow-float:
-      inset 0 1px 0 rgba(255, 255, 255, 0.065),
-      0 1px 2px rgba(0, 0, 0, 0.55),
-      0 14px 36px rgba(0, 0, 0, 0.72);
+    --shadow-float: 0 10px 36px rgba(0, 0, 0, 0.4);
     --motion-fast: 120ms;
     --motion-control: 160ms;
     --ease-desk: cubic-bezier(0.22, 1, 0.36, 1);
     --z-panel: 20;
     --z-frame-tip: 50;
-    --z-tip: 60;
+    --z-notice: 60;
   }
   * { box-sizing: border-box; margin: 0; padding: 0; }
   body {
-    background: var(--bg);
+    background:
+      repeating-linear-gradient(transparent 0 3px, rgba(0, 0, 0, 0.035) 3px 4px),
+      radial-gradient(ellipse at 50% 40%, #0d1723, transparent 62%),
+      var(--bg);
+    background-attachment: fixed;
     color: var(--fg);
     font-family: 'Ioskeley Mono', ui-monospace, 'SF Mono', Menlo, Consolas, monospace;
     font-size: 14px;
@@ -83,27 +69,6 @@
     transform: translate(-50%, -50%);
   }
 
-  @keyframes halo-breathe {
-    0%, 100% {
-      opacity: 0.58;
-      transform: translate(-50%, -50%) scale(0.9);
-    }
-    50% {
-      opacity: 1;
-      transform: translate(-50%, -50%) scale(1.16);
-    }
-  }
-  @keyframes logo-breathe {
-    0%, 100% {
-      opacity: 0.88;
-      transform: scale(0.985);
-    }
-    50% {
-      opacity: 1;
-      transform: scale(1.03);
-    }
-  }
-
   .brand {
     position: absolute;
     left: 0;
@@ -115,28 +80,10 @@
     pointer-events: none;
     user-select: none;
   }
-  .brand::before {
-    content: '';
-    position: absolute;
-    top: 50%;
-    left: 50%;
-    width: 230px;
-    height: 230px;
-    transform: translate(-50%, -50%);
-    border-radius: 50%;
-    background: radial-gradient(circle, rgba(56, 202, 255, 0.28) 0%, rgba(24, 124, 255, 0.1) 44%, transparent 72%);
-    will-change: transform, opacity;
-    animation: halo-breathe 4.2s ease-in-out infinite;
-    pointer-events: none;
-  }
   .logo {
-    position: relative;
-    z-index: 1;
-    width: 108px;
+    width: 88px;
     height: auto;
-    filter: drop-shadow(0 0 18px rgba(56, 196, 255, 0.42));
-    will-change: transform, opacity;
-    animation: logo-breathe 4.2s ease-in-out infinite;
+    filter: drop-shadow(0 0 20px rgba(56, 196, 255, 0.24));
   }
 
   .input-wrap { position: relative; }
@@ -144,54 +91,28 @@
     position: relative;
     display: flex;
     align-items: center;
-    gap: 6px;
-    min-height: 54px;
-    padding: 6px 6px 6px 10px;
-    border: 1px solid var(--line);
-    border-radius: 0;
+    gap: 4px;
+    min-height: 56px;
+    padding: 6px 6px 6px 12px;
     background: var(--surface);
-    box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.035);
-    transition: border-color var(--motion-control) var(--ease-desk), background-color var(--motion-control) var(--ease-desk);
+    box-shadow: inset 0 -1px var(--line);
+    transition: box-shadow var(--motion-control) var(--ease-desk);
   }
-  form:focus-within,
-  form.has-input {
-    border-color: rgba(76, 205, 255, 0.3);
-  }
-  form::after {
-    content: '';
+  form:focus-within { box-shadow: inset 0 -1px var(--line-strong); }
+  .link-icon {
     position: absolute;
-    left: -1px;
-    right: -1px;
-    bottom: -1px;
-    height: 1px;
+    left: 16px;
+    top: 19px;
+    color: var(--muted);
     pointer-events: none;
-    background: linear-gradient(
-      90deg,
-      transparent 0%,
-      rgba(76, 205, 255, 0.16) 24%,
-      rgba(76, 205, 255, 0.36) 50%,
-      rgba(76, 205, 255, 0.16) 76%,
-      transparent 100%
-    );
-    transition: opacity var(--motion-control) var(--ease-desk), box-shadow var(--motion-control) var(--ease-desk), background var(--motion-control) var(--ease-desk);
   }
-  form:focus-within::after,
-  form.has-input::after {
-    background: linear-gradient(
-      90deg,
-      transparent 0%,
-      rgba(76, 205, 255, 0.34) 18%,
-      rgba(76, 205, 255, 0.8) 50%,
-      rgba(76, 205, 255, 0.34) 82%,
-      transparent 100%
-    );
-    box-shadow: 0 0 10px rgba(76, 205, 255, 0.28);
-  }
+  form.has-input .link-icon { display: none; }
+  form:not(.has-input) #url { padding-left: 34px; }
   .horizon-scan {
     position: absolute;
-    left: -1px;
-    right: -1px;
-    bottom: -1px;
+    left: 0;
+    right: 0;
+    bottom: 0;
     height: 2px;
     overflow: hidden;
     pointer-events: none;
@@ -216,14 +137,12 @@
     width: 64px;
     height: 40px;
     padding: 0 8px;
-    border: 1px solid var(--line);
     background: var(--bg);
     color: var(--fg);
     font-size: 13px;
     font-variant-numeric: tabular-nums;
     text-align: center;
     -moz-appearance: textfield;
-    transition: border-color var(--motion-fast) var(--ease-desk);
   }
   #soundcloudLimit::-webkit-outer-spin-button,
   #soundcloudLimit::-webkit-inner-spin-button {
@@ -231,7 +150,6 @@
     margin: 0;
   }
   #soundcloudLimit::placeholder { color: var(--dim); opacity: 0.85; }
-  #soundcloudLimit:focus { border-color: var(--line-strong); }
 
   input {
     flex: 1;
@@ -257,7 +175,7 @@
     justify-content: center;
     gap: 7px;
     background: none;
-    border: 1px solid transparent;
+    border: 0;
     border-radius: 0;
     color: var(--muted);
     font: inherit;
@@ -265,7 +183,7 @@
     white-space: nowrap;
     cursor: pointer;
     touch-action: manipulation;
-    transition-property: color, border-color, background-color, box-shadow, opacity, transform;
+    transition-property: color, background-color, opacity, transform;
     transition-duration: var(--motion-fast);
     transition-timing-function: var(--ease-desk);
   }
@@ -278,11 +196,12 @@
     transform: scale(0.97);
   }
   button:focus-visible,
+  select:focus-visible,
   input:focus-visible {
     outline: 1px solid var(--ring);
     outline-offset: 2px;
   }
-  /* The horizon line and framed bar supply the URL field's focus indicator. */
+  /* The URL field uses the full-width focus line. */
   #url:focus-visible { outline: none; }
 
   .control-icon {
@@ -296,62 +215,57 @@
     pointer-events: none;
   }
 
-  /* Primary bar controls: tactile Pivot-style surfaces with clean 40px height. */
   form button {
     min-width: 40px;
     height: 40px;
-    padding: 0 10px;
-    background: var(--control);
-    border: 1px solid var(--line);
-    box-shadow: var(--shadow-btn);
-    color: var(--muted);
   }
-  form button:not(:disabled):active {
-    box-shadow: var(--shadow-btn-press);
+  #format {
+    height: 40px;
+    max-width: 155px;
+    padding: 0 6px;
+    border: 0;
+    border-radius: 0;
+    background: transparent;
+    color: var(--fg);
+    font: inherit;
+    font-size: 12px;
+    white-space: nowrap;
+    cursor: pointer;
   }
-  #add,
-  #clipInput,
-  #quality,
-  #compress {
-    color: var(--muted);
+  #format option {
+    background: var(--popover);
+    color: var(--fg);
   }
-  #quality {
-    min-width: 44px;
+  @supports (appearance: base-select) {
+    #format, #format::picker(select) { appearance: base-select; }
+    #format { align-items: center; gap: 10px; }
+    #format::picker-icon { color: var(--muted); }
+    #format::picker(select) {
+      margin-top: 4px;
+      padding: 4px;
+      border: 0;
+      background: var(--popover);
+      box-shadow: var(--shadow-float);
+    }
+    #format option { min-height: 40px; padding: 0 12px; }
+    #format option:checked { color: var(--accent); }
+    #format option:hover { background: var(--control-hover); }
   }
-  #quality .control-icon {
-    width: 20px;
-    height: 20px;
-  }
-  #clipInput.active,
-  #quality.active,
-  #compress.active {
+  button.active {
     background: var(--accent-soft);
-    border-color: var(--line-strong);
     color: var(--accent);
   }
   #download {
-    position: relative;
-    width: 56px;
-    flex: 0 0 56px;
-    padding: 0;
-    background: var(--surface-raised);
-    border-color: var(--line-subtle);
-    box-shadow: none;
-    color: var(--dim);
+    flex: 0 0 114px;
+    font-size: 13px;
   }
-  #download.ready {
+  #download:disabled { flex-basis: 44px; }
+  #download:disabled .btn-label { display: none; }
+  #download:not(:disabled),
+  .download-clip:not(:disabled) {
     background: var(--accent);
-    border-color: var(--accent);
     color: var(--accent-fg);
-    box-shadow: var(--shadow-btn-primary);
   }
-  #download.ready .control-icon {
-    opacity: 1;
-  }
-  #download.ready:active {
-    box-shadow: var(--shadow-btn-press);
-  }
-
   #clearText {
     position: absolute;
     top: 50%;
@@ -360,14 +274,12 @@
     width: 38px;
     height: 38px;
     padding: 0;
-    border-color: transparent;
     background: transparent;
     color: var(--dim);
   }
   #clearText .control-icon { width: 16px; height: 16px; }
   #clearText:not(:disabled):active {
     transform: translateY(-50%) scale(0.97);
-    background: var(--control);
   }
 
   .status {
@@ -383,7 +295,7 @@
 
   .queue {
     position: absolute;
-    top: calc(100% + 40px);
+    top: calc(100% + 16px);
     left: 0;
     right: 0;
     max-height: calc(50svh - 100px);
@@ -391,6 +303,7 @@
     flex-direction: column;
     gap: 12px;
   }
+  .status:not(:empty) + .queue { top: calc(100% + 40px); }
   .jobs {
     flex: 0 1 auto;
     min-height: 0;
@@ -404,40 +317,22 @@
   .jobs:empty { display: none; }
 
   .job {
-    border: 0;
-    border-bottom: 1px solid var(--line-subtle);
-    border-radius: 0;
-    padding: 13px 6px;
+    padding: 8px 6px;
     display: grid;
     gap: 8px;
-    background: transparent;
-    transition: border-color var(--motion-fast) var(--ease-desk), background-color var(--motion-fast) var(--ease-desk);
   }
-  .job:last-child { border-bottom-color: transparent; }
-  .job.complete {
-    padding: 6px 6px;
-    background: transparent;
-    border-bottom-color: transparent;
-  }
+  .job.complete { padding-block: 4px; }
   .job.complete .job-url {
     color: var(--muted);
     font-style: italic;
     opacity: 0.55;
   }
-  .job.complete .site-icon { opacity: 0.35; }
+  .job.complete .site-icon { color: var(--accent); }
   .job.complete .job-clip { color: var(--dim); opacity: 0.6; }
-  .job.complete .row-controls button,
-  .job.complete .row-controls button:hover {
-    height: 28px;
-    border-color: transparent;
-    background: transparent;
-    box-shadow: none;
-  }
-
   .job-top {
     display: flex;
-    align-items: flex-start;
-    gap: 14px;
+    align-items: center;
+    gap: 8px;
     width: 100%;
   }
   .job-title {
@@ -446,7 +341,6 @@
     display: flex;
     align-items: flex-start;
     gap: 10px;
-    padding-top: 2px;
   }
   .site-icon {
     flex: 0 0 auto;
@@ -476,73 +370,29 @@
   }
 
   .row-controls {
-    flex: 0 0 auto;
-    align-self: flex-start;
+    flex: none;
     display: flex;
     align-items: center;
-    gap: 6px;
   }
   .row-controls button {
-    flex: 0 0 36px;
-    width: 36px;
-    height: 36px;
-    padding: 0;
-    background: var(--control);
-    border: 1px solid var(--line);
-    box-shadow: var(--shadow-btn);
-    color: var(--muted);
+    width: 40px;
+    height: 40px;
   }
   .row-controls .control-icon { width: 16px; height: 16px; }
-  .row-controls button:not(:disabled):active {
-    box-shadow: var(--shadow-btn-press);
-  }
-  .row-controls button:disabled {
-    background: transparent;
-    border-color: transparent;
-    box-shadow: none;
-    color: var(--dim);
-    cursor: default;
-  }
-  .clip-toggle.active {
-    color: var(--accent);
-    border-color: var(--line-strong);
-    background: var(--accent-soft);
-  }
 
-  /* Pivot-style Registration corner marks on opaque floating surfaces. */
   .input-clip-panel,
   .compress-panel,
   .frame-tip {
-    --reg-arm: 8px;
-    background-color: var(--popover);
-    background-image:
-      linear-gradient(var(--reg-mark), var(--reg-mark)), linear-gradient(var(--reg-mark), var(--reg-mark)),
-      linear-gradient(var(--reg-mark), var(--reg-mark)), linear-gradient(var(--reg-mark), var(--reg-mark)),
-      linear-gradient(var(--reg-mark), var(--reg-mark)), linear-gradient(var(--reg-mark), var(--reg-mark)),
-      linear-gradient(var(--reg-mark), var(--reg-mark)), linear-gradient(var(--reg-mark), var(--reg-mark));
-    background-size:
-      var(--reg-arm) 1px, 1px var(--reg-arm),
-      var(--reg-arm) 1px, 1px var(--reg-arm),
-      var(--reg-arm) 1px, 1px var(--reg-arm),
-      var(--reg-arm) 1px, 1px var(--reg-arm);
-    background-position:
-      0 0, 0 0,
-      100% 0, 100% 0,
-      0 100%, 0 100%,
-      100% 100%, 100% 100%;
-    background-repeat: no-repeat;
-    background-origin: border-box;
+    background: var(--popover);
   }
-
   .panel-head {
     flex: 1 0 100%;
     display: flex;
     align-items: center;
     justify-content: space-between;
     gap: 10px;
-    padding-bottom: 10px;
-    border-bottom: 1px solid var(--line-subtle);
   }
+  .compress-label,
   .panel-title {
     color: var(--muted);
     font-size: 11px;
@@ -553,14 +403,12 @@
     height: 30px;
     padding: 0 8px;
     gap: 6px;
-    border: 1px solid transparent;
     color: var(--dim);
     font-size: 11px;
   }
   .panel-close .control-icon { width: 14px; height: 14px; }
   .keycap {
     padding: 2px 5px;
-    border: 1px solid var(--line);
     color: var(--dim);
     font-size: 10px;
     line-height: 1.1;
@@ -589,7 +437,6 @@
     overscroll-behavior: contain;
     scrollbar-width: thin;
     scrollbar-color: var(--line) transparent;
-    border: 1px solid var(--line);
     padding: 14px;
     box-shadow: var(--shadow-float);
   }
@@ -605,49 +452,21 @@
     gap: 12px;
     flex-wrap: wrap;
   }
-  .compress-label {
-    color: var(--muted);
-    font-size: 11px;
-    text-transform: uppercase;
-    letter-spacing: 0.09em;
-  }
   .compress-opts {
     display: flex;
-    gap: 3px;
-    padding: 3px;
-    border: 1px solid var(--line-subtle);
-    background: var(--bg);
     flex-wrap: wrap;
+    gap: 2px;
   }
   .compress-opt {
-    min-height: 32px;
-    padding: 0 12px;
-    border: 1px solid transparent;
-    color: var(--muted);
+    min-height: 40px;
+    padding: 0 10px;
     font-size: 12px;
-    letter-spacing: 0.02em;
-    background: transparent;
-  }
-  .compress-opt.active {
-    color: var(--accent);
-    border-color: var(--line-strong);
-    background: var(--accent-soft);
-    box-shadow: var(--shadow-btn);
   }
   .compress-drop {
-    margin-top: 2px;
-    padding: 12px 16px;
-    border: 1px dashed var(--line-strong);
-    background: rgba(76, 205, 255, 0.04);
+    min-height: 52px;
+    background: var(--control-hover);
     color: var(--fg);
     font-size: 13px;
-    letter-spacing: 0.02em;
-    display: flex;
-    align-items: center;
-    justify-content: center;
-    gap: 9px;
-    min-height: 52px;
-    width: 100%;
   }
   .compress-drop .control-icon {
     width: 17px;
@@ -655,8 +474,6 @@
     color: var(--accent);
   }
   .compress-drop.dragging {
-    border-style: solid;
-    border-color: var(--accent);
     color: var(--accent);
     background: var(--accent-soft);
   }
@@ -677,12 +494,10 @@
     display: inline-flex;
     align-items: center;
     height: 36px;
-    border: 1px solid var(--line);
     background: var(--bg);
-    transition: border-color var(--motion-fast) var(--ease-desk);
   }
   .clip-field:focus-within {
-    border-color: var(--line-strong);
+    box-shadow: inset 0 -1px var(--accent);
   }
   .clip-field > span {
     padding: 0 0 0 10px;
@@ -713,42 +528,14 @@
   .clear-clip,
   .preview-clip,
   .download-clip {
-    height: 36px;
-    padding: 0 12px;
-    gap: 7px;
-    border: 1px solid var(--line);
-    background: var(--control);
-    box-shadow: var(--shadow-btn);
-    color: var(--muted);
+    height: 40px;
+    padding: 0 10px;
     font-size: 12px;
   }
   .clear-clip .control-icon,
   .preview-clip .control-icon,
-  .download-clip .control-icon { width: 15px; height: 15px; }
-  .preview-clip.active {
-    color: var(--accent);
-    border-color: var(--line-strong);
-    background: var(--accent-soft);
-  }
-  .download-clip:not(:disabled) {
-    background: var(--accent);
-    border-color: var(--accent);
-    color: var(--accent-fg);
-    box-shadow: var(--shadow-btn-primary);
-  }
-  .clear-clip:not(:disabled):active,
-  .preview-clip:not(:disabled):active,
-  .download-clip:not(:disabled):active {
-    box-shadow: var(--shadow-btn-press);
-  }
-  .clear-clip:disabled,
-  .preview-clip:disabled,
-  .download-clip:disabled {
-    background: var(--surface-raised);
-    border-color: var(--line-subtle);
-    box-shadow: none;
-    cursor: default;
-  }
+  .download-clip .control-icon,
+  .list-actions .control-icon { width: 15px; height: 15px; }
 
   #inputClipTrack,
   #inputClipPreviewPanel,
@@ -762,7 +549,6 @@
     position: relative;
     height: 92px;
     margin-top: 2px;
-    border: 1px solid var(--line);
     overflow: hidden;
     touch-action: none;
     background: repeating-linear-gradient(90deg, #05070b 0 8px, #0a0e16 8px 16px);
@@ -870,11 +656,11 @@
     line-height: 1.4;
     font-variant-numeric: tabular-nums;
   }
+  .clip-track-note.error { color: var(--error); }
   .clip-preview-player {
     flex: 1 0 100%;
     width: 100%;
     max-height: 260px;
-    border: 1px solid var(--line);
     background: #000;
   }
 
@@ -882,7 +668,6 @@
     position: fixed;
     z-index: var(--z-frame-tip);
     width: 240px;
-    border: 1px solid var(--line-strong);
     box-shadow: var(--shadow-float);
     pointer-events: none;
   }
@@ -900,19 +685,31 @@
     text-align: center;
   }
 
-  .ui-tip {
+  .notice {
     position: fixed;
-    z-index: var(--z-tip);
-    padding: 6px 10px;
-    border: 1px solid var(--line-strong);
+    top: max(16px, env(safe-area-inset-top));
+    left: 50%;
+    transform: translateX(-50%);
+    z-index: var(--z-notice);
+    width: min(400px, calc(100% - 32px));
+    display: flex;
+    align-items: center;
+    gap: 12px;
+    padding: 12px 6px 12px 18px;
     background: var(--popover);
     box-shadow: var(--shadow-float);
-    color: var(--fg);
-    font-size: 11.5px;
-    line-height: 1.25;
-    white-space: nowrap;
-    pointer-events: none;
+    font-size: 13px;
   }
+  .notice > svg { color: var(--accent); }
+  .notice-message { flex: 1; min-width: 0; }
+  .notice-detail {
+    color: var(--muted);
+    font-size: 12px;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+  }
+  .notice button { width: 44px; height: 44px; }
 
   .bar {
     height: 2.5px;
@@ -957,6 +754,8 @@
     50% { opacity: 0.92; }
   }
   .job-state {
+    overflow-wrap: anywhere;
+    margin-top: 3px;
     color: var(--muted);
     font-size: 12px;
     line-height: 1.4;
@@ -973,129 +772,41 @@
   }
   .list-actions:not(:has(> :not([hidden]))) { display: none; }
   .list-actions button {
-    height: 36px;
-    padding: 0 13px;
-    gap: 7px;
-    background: var(--control);
-    border: 1px solid var(--line);
-    box-shadow: var(--shadow-btn);
-    color: var(--muted);
+    height: 40px;
+    padding: 0 10px;
     font-size: 12px;
   }
-  .list-actions button:not(:disabled):active {
-    box-shadow: var(--shadow-btn-press);
-  }
-  .list-actions .control-icon { width: 15px; height: 15px; }
-  #cancel {
-    color: var(--error);
-    border-color: rgba(240, 113, 120, 0.28);
-    background: rgba(240, 113, 120, 0.06);
-  }
+  #cancel { color: var(--error); }
 
   @media (hover: hover) and (pointer: fine) {
-    form button:not(:disabled):not(#download):hover {
+    button:not(:disabled, .clip-handle):hover,
+    #clearText:hover,
+    #format:hover {
       background: var(--control-hover);
-      border-color: rgba(140, 198, 232, 0.3);
       color: var(--fg);
     }
-    #clipInput.active:not(:disabled):hover,
-    #quality.active:not(:disabled):hover,
-    #compress.active:not(:disabled):hover {
-      background: var(--accent-soft-hover);
-      border-color: var(--accent);
+    button.active:not(:disabled):hover,
+    .download-one:not(:disabled):hover,
+    .compress-drop:not(:disabled):hover {
       color: var(--accent);
-    }
-    #download.ready:hover {
-      background: var(--accent-hover);
-      border-color: var(--accent-hover);
-      color: var(--accent-fg);
-    }
-    #clearText:not(:disabled):hover {
-      color: var(--fg);
-      background: var(--control);
-      border-color: var(--line);
-    }
-    .job:not(.complete):hover {
-      background: rgba(140, 198, 232, 0.03);
-      border-bottom-color: rgba(140, 198, 232, 0.18);
-    }
-    .job:not(.complete):hover .site-icon { color: var(--fg); }
-    .download-one:not(:disabled):hover {
-      border-color: var(--line-strong);
-      color: var(--accent);
-      background: var(--accent-soft);
-    }
-    .remove-job:not(:disabled):hover {
-      border-color: var(--error-line);
-      color: var(--error);
-      background: var(--error-soft);
-    }
-    .remove-job.cancel-active:not(:disabled):hover {
-      border-color: var(--line-strong);
-      color: var(--fg);
-      background: var(--control-hover);
-    }
-    .clip-toggle:not(:disabled):hover {
-      color: var(--fg);
-      border-color: rgba(140, 198, 232, 0.3);
-      background: var(--control-hover);
-    }
-    .clip-toggle.active:not(:disabled):hover {
-      color: var(--accent);
-      border-color: var(--accent);
       background: var(--accent-soft-hover);
     }
-    .clear-clip:not(:disabled):hover,
-    .preview-clip:not(:disabled):hover {
-      color: var(--fg);
-      border-color: rgba(140, 198, 232, 0.3);
-      background: var(--control-hover);
-    }
-    .preview-clip.active:not(:disabled):hover {
-      color: var(--accent);
-      border-color: var(--accent);
-      background: var(--accent-soft-hover);
-    }
+    #download:not(:disabled):hover,
     .download-clip:not(:disabled):hover {
       background: var(--accent-hover);
-      border-color: var(--accent-hover);
       color: var(--accent-fg);
     }
-    .panel-close:not(:disabled):hover {
-      color: var(--fg);
-      background: var(--control);
-      border-color: var(--line);
-    }
-    .list-actions button:not(:disabled):hover {
-      color: var(--fg);
-      border-color: rgba(140, 198, 232, 0.3);
-      background: var(--control-hover);
-    }
+    .remove-job:not(:disabled, .cancel-active):hover,
     #cancel:not(:disabled):hover {
       color: var(--error);
-      border-color: var(--error-line);
       background: var(--error-soft);
-    }
-    .compress-opt:not(:disabled):hover {
-      color: var(--fg);
-      border-color: rgba(140, 198, 232, 0.25);
-      background: var(--control-hover);
-    }
-    .compress-opt.active:not(:disabled):hover {
-      color: var(--accent);
-      border-color: var(--accent);
-      background: var(--accent-soft-hover);
-    }
-    .compress-drop:hover {
-      border-color: var(--accent);
-      color: var(--accent);
-      background: var(--accent-soft);
     }
   }
   @media (pointer: coarse) {
     input { font-size: 16px; }
     .keycap { display: none; }
     form button,
+    #format,
     #clearText,
     .panel-close,
     .row-controls button,
@@ -1133,32 +844,50 @@
   @media (max-width: 620px) {
     main { width: calc(100% - 32px); top: 44svh; }
     .brand { bottom: calc(100% + 26px); }
-    .brand::before { width: 180px; height: 180px; }
-    .logo { width: 92px; }
-    form { padding: 6px; }
-    form.has-input { flex-wrap: wrap; }
-    form.has-input #url {
+    .logo { width: 76px; }
+    form { padding: 6px; flex-wrap: wrap; }
+    form.has-input #url,
+    form:has(#format:not([hidden])) #url {
       flex-basis: 100%;
       min-height: 44px;
     }
     form.has-input #soundcloudLimit {
-      flex: 0 0 70px;
+      flex: 0 0 54px;
       height: 44px;
       font-size: 16px;
     }
-    form.has-input button { flex: 1; height: 44px; padding-inline: 10px; }
-    form.has-input #download { flex: 0 0 56px; width: 56px; }
-    .job-top { flex-direction: column; gap: 10px; }
-    .row-controls { align-self: flex-end; }
+    #format { margin-left: auto; min-width: 0; }
+    #download { margin-left: auto; }
+    #format:not([hidden]) ~ #download { margin-left: 0; }
     .input-clip-panel,
     .compress-panel { padding: 12px; }
-    .clip-field { flex: 1 1 130px; }
+    .clip-field { flex: 1 1 calc(50% - 4px); min-width: 0; }
     .clip-field input { width: 100%; flex: 1 1 auto; min-width: 0; font-size: 16px; }
     .clear-clip { margin-left: 0; }
     .clip-panel .clear-clip,
     .clip-panel .preview-clip,
     .clip-panel .download-clip { flex: 1 1 auto; }
     .queue { max-height: max(0px, calc(var(--below-form, 56svh) - 54px)); }
+  }
+  @media (max-width: 445px) {
+    form { gap: 2px; }
+    #download { flex-basis: 82px; }
+    #download:not(:disabled) .control-icon { display: none; }
+    #format { flex: 1; padding-inline: 4px; gap: 5px; }
+    .job { padding-inline: 0; }
+    .clip-panel .clear-clip { flex: 0 0 44px; }
+    .clear-clip .btn-label { display: none; }
+    .clip-panel button { padding-inline: 6px; }
+    .clip-track-tools { gap: 4px; }
+    .clip-track-zoom { gap: 0; }
+  }
+  @media (max-width: 365px) {
+    #format { font-size: 11px; }
+    .download-clip .control-icon,
+    .preview-clip:not(.clip-zoom) .control-icon { display: none; }
+    #download { flex-basis: 44px; }
+    #download:not(:disabled) .control-icon { display: block; }
+    #download .btn-label { display: none; }
   }
   @media (max-height: 680px) {
     main { position: relative; top: auto; left: auto; transform: none; margin: 148px auto 32px; }
@@ -1183,15 +912,23 @@
     <img class="logo" src="/logo-hd.png?v=sibyl2" width="768" height="768" alt="">
   </header>
   <div class="input-wrap">
-    <button id="clearText" type="button" data-tip="Clear URL" aria-label="clear text" hidden disabled data-icon="close"></button>
+    <button id="clearText" type="button" title="Clear URL" aria-label="clear text" hidden disabled data-icon="close"></button>
     <form id="form">
+      <svg class="control-icon link-icon" viewBox="0 0 20 20" fill="none" stroke="currentColor" stroke-width="1.5" aria-hidden="true">
+        <path d="M8 8l5-5h4v4l-5 5M12 12l-5 5H3v-4l5-5M7 13l6-6"/>
+      </svg>
       <input id="url" type="text" aria-label="media URL" autocomplete="off" autocorrect="off" autocapitalize="off" spellcheck="false" data-1p-ignore data-lpignore="true">
-      <input id="soundcloudLimit" type="number" min="1" max="500" step="1" inputmode="numeric" placeholder="max" data-tip="Max SoundCloud tracks (1-500)" aria-label="max SoundCloud tracks" autocomplete="off" data-1p-ignore data-lpignore="true" hidden disabled>
-      <button id="add" type="button" hidden disabled data-tip="Add to queue" aria-label="add to queue" data-icon="add"></button>
-      <button id="clipInput" type="button" hidden disabled data-tip="Trim clip range" aria-label="edit clip" aria-expanded="false" aria-controls="inputClipPanel" data-icon="clip"></button>
-      <button id="quality" type="button" hidden disabled data-tip="Original quality (up to 4K)" aria-label="original quality, up to 4K" aria-pressed="false" data-icon="quality"></button>
-      <button id="compress" type="button" data-tip="Compress local video or audio" aria-label="compress file" aria-expanded="false" aria-controls="compressPanel" data-icon="compress"></button>
-      <button id="download" type="submit" data-tip="Start download" aria-label="download" disabled data-icon="download"></button>
+      <input id="soundcloudLimit" type="number" min="1" max="500" step="1" inputmode="numeric" placeholder="max" title="Max SoundCloud tracks (1-500)" aria-label="max SoundCloud tracks" autocomplete="off" data-1p-ignore data-lpignore="true" hidden disabled>
+      <button id="add" type="button" hidden disabled title="Add to queue" aria-label="add to queue" data-icon="add"></button>
+      <button id="clipInput" type="button" hidden disabled title="Trim clip range" aria-label="edit clip" aria-expanded="false" aria-controls="inputClipPanel" data-icon="clip"></button>
+      <button id="compress" type="button" title="Compress local video or audio" aria-label="compress file" aria-expanded="false" aria-controls="compressPanel" data-icon="compress"></button>
+      <select id="format" aria-label="Download format" hidden disabled>
+        <option value="mp4">Video (MP4)</option>
+        <option value="original">Original (4K+)</option>
+        <option value="audio">Source audio</option>
+        <option value="mp3">Audio only (MP3)</option>
+      </select>
+      <button id="download" type="submit" title="Start download" aria-label="download" disabled data-icon="download"><span class="btn-label">Download</span></button>
       <span class="horizon-scan" aria-hidden="true"></span>
     </form>
     <input id="compressFile" type="file" accept="video/*,audio/*" multiple hidden tabindex="-1" aria-hidden="true">
@@ -1238,9 +975,9 @@
         <span>end</span>
         <input id="inputClipEnd" name="input-clip-end" type="text" placeholder="--:--" autocomplete="off" spellcheck="false" data-1p-ignore data-lpignore="true" aria-label="clip end time">
       </label>
-      <button id="inputClipClear" class="clear-clip" type="button" disabled aria-label="reset clip" data-icon="reset"><span class="btn-label">reset</span></button>
-      <button id="inputClipPreview" class="preview-clip" type="button" disabled aria-label="preview clip" data-icon="play"><span class="btn-label">preview</span></button>
-      <button id="inputClipDownload" class="download-clip" type="button" disabled aria-label="download clip" data-icon="download"><span class="btn-label">clip</span></button>
+      <button id="inputClipClear" class="clear-clip" type="button" disabled aria-label="reset clip" data-icon="reset"><span class="btn-label">Reset</span></button>
+      <button id="inputClipPreview" class="preview-clip" type="button" disabled aria-label="preview clip" data-icon="play"><span class="btn-label">Preview</span></button>
+      <button id="inputClipDownload" class="download-clip" type="button" disabled aria-label="download clip" data-icon="download"><span class="btn-label">Download clip</span></button>
       <div id="inputClipTrack"></div>
       <div id="inputClipPreviewPanel"></div>
     </div>
@@ -1254,6 +991,16 @@
     </div>
   </div>
 </main>
+<div class="notice" id="notice" hidden>
+  <svg class="control-icon" viewBox="0 0 20 20" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true">
+    <path id="checkmark" d="M3 10l5 5 9-10"/>
+  </svg>
+  <div class="notice-message" role="status">
+    <p id="noticeTitle"></p>
+    <p id="noticeDetail" class="notice-detail"></p>
+  </div>
+  <button id="dismissNotice" type="button" data-icon="close" aria-label="Dismiss notification"></button>
+</div>
 <script>
   const MAX_ACTIVE_JOBS = 7;
   const MAX_CLIP_SECONDS = 24 * 60 * 60;
@@ -1276,7 +1023,7 @@
   const inputClipPreviewPanel = document.getElementById('inputClipPreviewPanel');
   const clearTextButton = document.getElementById('clearText');
   const downloadButton = document.getElementById('download');
-  const qualityButton = document.getElementById('quality');
+  const formatSelect = document.getElementById('format');
   const compressButton = document.getElementById('compress');
   const compressFileInput = document.getElementById('compressFile');
   const compressPanel = document.getElementById('compressPanel');
@@ -1295,7 +1042,6 @@
     download: 'M10 3v9.5 M6 8.5l4 4 4-4 M4 14v3h12v-3',
     upload: 'M10 12.5V3.5 M6 7.5l4-4 4 4 M4 14v3h12v-3',
     compress: 'M3 3l5 5 M3 8h5V3 M17 17l-5-5 M17 12h-5v5',
-    quality: 'M2.5 5.5v5h5.5 M6.5 5.5v9 M11.5 5.5v9 M17.5 5.5l-5.5 4.5 5.5 4.5',
     clip: 'M4 4h4v4H4z M4 12h4v4H4z M8 8l8 8 M8 12l8-8',
     reset: 'M4 8.5V4 M4 8.5h4.5 M4.5 8.5l3.5-3.5h5l3.5 3.5v4l-3.5 3.5H7.5l-3-3',
     play: 'M7 4l9 6-9 6z',
@@ -1337,121 +1083,70 @@
     setButtonIcon(button, button.dataset.icon);
   });
 
-  // Shared Pivot-style floating tooltip with warm-state handoff between controls.
-  const TIP_OPEN_DELAY_MS = 280;
-  const TIP_WARM_WINDOW_MS = 300;
-  const uiTip = document.createElement('div');
-  uiTip.className = 'ui-tip';
-  uiTip.setAttribute('role', 'tooltip');
-  uiTip.hidden = true;
-  document.body.append(uiTip);
-  let tipTarget = null;
-  let tipOpenTimer = null;
-  let tipWarmUntil = 0;
+  const notice = document.getElementById('notice');
+  const noticeTitle = document.getElementById('noticeTitle');
+  const noticeDetail = document.getElementById('noticeDetail');
+  let noticeTimer;
+  let noticeDeadline;
+  let noticeRemaining;
 
-  function placeTip(anchor) {
-    const rect = anchor.getBoundingClientRect();
-    const tipRect = uiTip.getBoundingClientRect();
-    const gap = 8;
-    let top = rect.top - tipRect.height - gap;
-    if (top < 6) top = rect.bottom + gap;
-    const left = Math.min(
-      Math.max(rect.left + rect.width / 2 - tipRect.width / 2, 8),
-      window.innerWidth - tipRect.width - 8,
-    );
-    uiTip.style.left = Math.round(left) + 'px';
-    uiTip.style.top = Math.round(top) + 'px';
+  function dismissNotice() {
+    clearTimeout(noticeTimer);
+    noticeTimer = null;
+    notice.hidden = true;
   }
 
-  function hideTipNow() {
-    if (tipOpenTimer) {
-      clearTimeout(tipOpenTimer);
-      tipOpenTimer = null;
+  function syncNoticeTimer() {
+    if (notice.hidden) return;
+    if (noticeTimer) {
+      clearTimeout(noticeTimer);
+      noticeTimer = null;
+      noticeRemaining = noticeDeadline - performance.now();
     }
-    if (!uiTip.hidden) {
-      uiTip.hidden = true;
-      tipWarmUntil = Date.now() + TIP_WARM_WINDOW_MS;
-    }
-    tipTarget = null;
+    if (document.hidden || notice.matches(':hover, :active, :focus-within')) return;
+    noticeDeadline = performance.now() + noticeRemaining;
+    noticeTimer = setTimeout(dismissNotice, noticeRemaining);
   }
 
-  function setTip(anchor, text) {
-    anchor.dataset.tip = text;
-    if (tipTarget === anchor && !uiTip.hidden) {
-      uiTip.textContent = text;
-      placeTip(anchor);
-    }
-  }
-
-  function showTipFor(anchor, immediate = false) {
-    const text = anchor?.dataset?.tip;
-    if (!text || anchor.hidden) {
-      hideTipNow();
-      return;
-    }
-    if (tipTarget === anchor && !uiTip.hidden) {
-      uiTip.textContent = text;
-      placeTip(anchor);
-      return;
-    }
-    if (tipOpenTimer) {
-      clearTimeout(tipOpenTimer);
-      tipOpenTimer = null;
-    }
-    tipTarget = anchor;
-    const reveal = () => {
-      tipOpenTimer = null;
-      if (tipTarget !== anchor || !anchor.isConnected || anchor.hidden) return;
-      const latest = anchor.dataset.tip;
-      if (!latest) return;
-      uiTip.textContent = latest;
-      uiTip.hidden = false;
-      placeTip(anchor);
-    };
-    if (immediate || !uiTip.hidden || Date.now() < tipWarmUntil) {
-      reveal();
+  function showReadyNotice(results) {
+    const ready = results.filter((item) => item.status === 'complete');
+    if (!ready.length) return;
+    dismissNotice();
+    notice.hidden = false;
+    if (results.length === 1) {
+      const [item] = ready;
+      const format = item.format === 'mp3' ? 'MP3' : '';
+      const heading = item.activeClip ? 'Clip ready'
+        : item.kind === 'compress' ? 'Compression complete' : 'Download ready';
+      noticeTitle.textContent = [heading, format, item.activeClip && clipLabel(item.activeClip)].filter(Boolean).join(' · ');
+      noticeDetail.textContent = item.title || sourceName(item.site);
     } else {
-      tipOpenTimer = window.setTimeout(reveal, TIP_OPEN_DELAY_MS);
+      noticeTitle.textContent = ready.length + ' of ' + results.length + ' files ready';
+      noticeDetail.textContent = ready.length === results.length
+        ? 'Check your browser’s downloads'
+        : 'Check the queue for unfinished items';
     }
+    noticeRemaining = 5000;
+    syncNoticeTimer();
   }
 
-  document.addEventListener('pointerover', (event) => {
-    if (event.pointerType === 'touch') return;
-    const anchor = event.target?.closest?.('[data-tip]');
-    if (!anchor) return;
-    if (anchor === tipTarget) return;
-    showTipFor(anchor, false);
-  });
-  document.addEventListener('pointerout', (event) => {
-    if (!tipTarget) return;
-    const next = event.relatedTarget?.closest?.('[data-tip]');
-    if (next === tipTarget) return;
-    hideTipNow();
-  });
-  document.addEventListener('focusin', (event) => {
-    const anchor = event.target?.closest?.('[data-tip]');
-    if (!anchor || !anchor.matches?.(':focus-visible')) return;
-    showTipFor(anchor, true);
-  });
-  document.addEventListener('focusout', () => {
-    hideTipNow();
-  });
-  document.addEventListener('pointerdown', () => {
-    hideTipNow();
-  });
-  window.addEventListener('scroll', hideTipNow, true);
-  window.addEventListener('resize', hideTipNow);
+  document.getElementById('dismissNotice').addEventListener('click', dismissNotice);
+  document.addEventListener('visibilitychange', syncNoticeTimer);
+  for (const event of ['pointerenter', 'pointerleave', 'pointerdown', 'pointerup', 'focusin', 'focusout']) {
+    notice.addEventListener(event, syncNoticeTimer);
+  }
 
   let nextLocalId = 1;
-  let groupRunning = false;
+  let batch = null;
   let inputResolving = false;
   let inputResolveToken = 0;
   let inputClipOpen = false;
   let compressOpen = false;
   const QUALITY_STORAGE_KEY = 'dominator.originalQuality';
-  let originalQuality = false;
+  let videoFormat = 'mp4';
+  let mp3Only = false;
   try {
-    originalQuality = localStorage.getItem(QUALITY_STORAGE_KEY) === '1';
+    if (localStorage.getItem(QUALITY_STORAGE_KEY) === '1') videoFormat = 'original';
   } catch {}
   const compressOptions = {
     quality: 'same',
@@ -1512,21 +1207,37 @@
     syncFloatingPanelHeight();
   }
 
-  function videoFormat() {
-    return originalQuality ? 'original' : 'mp4';
+  function isVideoSite(site) {
+    return site !== 'soundcloud' && site !== 'discord' && site !== 'file';
   }
 
-  function isVideoDownload(item) {
-    return item.kind === 'download' && (item.format === 'mp4' || item.format === 'original');
+  function canChooseFormat(item) {
+    return item.kind === 'download' && item.site !== 'discord' &&
+      (item.status === 'queued' || item.status === 'invalid' || isRetryable(item));
   }
 
-  function updateQualityButton() {
-    qualityButton.classList.toggle('active', originalQuality);
-    qualityButton.setAttribute('aria-pressed', String(originalQuality));
-    setTip(
-      qualityButton,
-      originalQuality ? 'Original quality (4K on)' : 'Original quality (up to 4K)',
-    );
+  function downloadFormat(site) {
+    if (site === 'discord' || mp3Only) return 'mp3';
+    return site === 'soundcloud' ? 'audio' : videoFormat;
+  }
+
+  function rowFormat(item) {
+    return canChooseFormat(item) ? downloadFormat(item.site) : item.format;
+  }
+
+  function updateFormatSelect(sites) {
+    const hasVideo = sites.some(isVideoSite);
+    const hasSoundCloud = sites.includes('soundcloud');
+    formatSelect.hidden = !hasVideo && !hasSoundCloud;
+    formatSelect.disabled = formatSelect.hidden || inputResolving;
+    if (formatSelect.hidden) return;
+
+    for (const option of formatSelect.options) {
+      if (option.value === 'mp3') continue;
+      option.hidden = option.value === 'audio' ? hasVideo : !hasVideo;
+      option.disabled = option.hidden;
+    }
+    formatSelect.value = mp3Only ? 'mp3' : hasVideo ? videoFormat : 'audio';
   }
 
   function setStatus(text, isError = false) {
@@ -1539,7 +1250,7 @@
   }
 
   function canEditClip(item) {
-    return item.kind === 'download' && item.format !== 'audio' && sourceForUrl(item.url) !== 'discord' && (
+    return isVideoSite(item.site) && (
       item.status === 'queued' || item.status === 'canceled' || item.status === 'invalid'
     );
   }
@@ -1548,8 +1259,36 @@
     return item.clipStart.trim().length > 0 || item.clipEnd.trim().length > 0;
   }
 
+  function inputRange() {
+    return { clipStart: inputClipStart.value, clipEnd: inputClipEnd.value, duration: inputClipDuration };
+  }
+
   function hasInputClipText() {
-    return inputClipStart.value.trim().length > 0 || inputClipEnd.value.trim().length > 0;
+    return hasClipText(inputRange());
+  }
+
+  function updateClipActions(range, previewOpen, reset, preview, download) {
+    const selection = clipPayload(range);
+    const ready = selection.ok && selection.clip;
+    reset.disabled = !hasClipText(range);
+    preview.disabled = !ready && !previewOpen;
+    preview.classList.toggle('active', previewOpen);
+    setButtonIcon(preview, previewOpen ? 'close' : 'play');
+    setButtonLabel(preview, previewOpen ? 'Hide' : 'Preview');
+    preview.setAttribute('aria-label', previewOpen ? 'Hide preview' : 'Preview clip');
+    download.disabled = !ready || batch !== null || activeCount() >= MAX_ACTIVE_JOBS;
+  }
+
+  function updateInputActions() {
+    updateClipActions(inputRange(), inputClipPreviewOpen, inputClipClear, inputClipPreviewButton, inputClipDownloadButton);
+  }
+
+  function submitClipOnEnter(field, button) {
+    field.addEventListener('keydown', (event) => {
+      if (event.isComposing || event.key !== 'Enter') return;
+      event.preventDefault();
+      button.click();
+    });
   }
 
   function resetInputClipSources() {
@@ -1588,27 +1327,18 @@
   function updateInputClipControls(hasInput) {
     const showPanel = hasInput && inputClipOpen;
     inputClipPanel.hidden = !showPanel;
+    downloadButton.hidden = showPanel;
     inputWrap.classList.toggle('input-clip-open', showPanel);
     clipInputButton.setAttribute('aria-expanded', String(showPanel));
-    const inputClip = clipPayload({
-      clipStart: inputClipStart.value,
-      clipEnd: inputClipEnd.value,
-      duration: inputClipDuration,
-    });
     clipInputButton.classList.toggle('active', hasInputClipText() || showPanel);
-    inputClipClear.disabled = !hasInputClipText();
-    inputClipPreviewButton.disabled = !showPanel || !hasInputClipText() || !inputClip.ok;
-    inputClipPreviewButton.classList.toggle('active', inputClipPreviewOpen);
-    inputClipDownloadButton.disabled = !showPanel || !hasInput || !hasInputClipText() || !inputClip.ok || groupRunning || activeCount() >= MAX_ACTIVE_JOBS;
-    setButtonIcon(inputClipPreviewButton, inputClipPreviewOpen ? 'close' : 'play');
-    setButtonLabel(inputClipPreviewButton, inputClipPreviewOpen ? 'hide' : 'preview');
-    inputClipPreviewButton.setAttribute('aria-label', inputClipPreviewOpen ? 'hide preview' : 'preview clip');
+    if (showPanel) updateInputActions();
     renderInputClipTrack(showPanel);
     renderInputClipPreview(showPanel);
     syncFloatingPanelHeight();
   }
 
-  function clearClipValidation(item) {
+  function markClipEdited(item) {
+    item.clipEdited = true;
     const wasInvalid = item.status === 'invalid';
     if (wasInvalid) item.status = 'queued';
     item.error = null;
@@ -1708,8 +1438,12 @@
     };
   }
 
+  function inputUrls() {
+    return urlInput.value.match(/\S+/g) || [];
+  }
+
   function firstInputUrl() {
-    return urlInput.value.trim().split(/\s+/).find(Boolean) || '';
+    return inputUrls()[0] || '';
   }
 
   function clipDurationFromMetadata(data) {
@@ -1786,7 +1520,7 @@
   }
 
   function populateInputClipFromUrl() {
-    if (hasInputClipText()) return;
+    if (inputClipUserSet || hasInputClipText()) return;
     applyClipRangeToInput(clipRangeFromUrl(firstInputUrl()));
   }
 
@@ -1820,17 +1554,20 @@
     if (!startText && endText && duration !== null) startText = formatClipTime(0);
     if (startText && !endText && duration !== null) endText = formatClipTime(duration);
     if (!startText && !endText) return { ok: true, clip: null };
-    if (!startText || !endText) return { ok: false, error: 'clip needs start and end' };
+    if (!startText || !endText) return { ok: false, error: 'Enter both start and end times' };
 
     const start = parseClipTime(startText);
     const end = parseClipTime(endText);
     if (!Number.isFinite(start) || !Number.isFinite(end)) {
-      return { ok: false, error: 'clip times must look like 90, 1:30, or 00:01:30' };
+      return { ok: false, error: 'Use seconds or a time like 1:30' };
     }
     if (start < 0 || end < 0 || start > MAX_CLIP_SECONDS || end > MAX_CLIP_SECONDS) {
-      return { ok: false, error: 'clip times must be between 0 and 24 hours' };
+      return { ok: false, error: 'Use times between 0 and 24 hours' };
     }
-    if (end <= start) return { ok: false, error: 'clip end must be after start' };
+    if (end <= start) return { ok: false, error: 'End must be after start' };
+    if (duration !== null && end > duration + 0.001) {
+      return { ok: false, error: 'End must be at or before ' + formatClipTime(duration) };
+    }
 
     return { ok: true, clip: { start, end } };
   }
@@ -1857,21 +1594,17 @@
   }
 
   function updateControls() {
-    const inputUrls = urlInput.value.trim().split(/\s+/).filter(Boolean);
-    const hasInput = inputUrls.length > 0;
-    const hasSoundCloud = inputUrls.some((url) => sourceForUrl(url) === 'soundcloud');
-    const hasVideoInput = inputUrls.some((url) => !['soundcloud', 'discord'].includes(sourceForUrl(url)));
-    const canClipInput = hasInput && !inputUrls.some((url) => ['soundcloud', 'discord'].includes(sourceForUrl(url)));
-    const hasQueuedVideo = items.some(
-      (item) => isVideoDownload(item) && ['queued', 'canceled', 'invalid', 'failed'].includes(item.status),
-    );
-    const showQuality = hasVideoInput || hasQueuedVideo;
-    const hasQueuedOrCanceled = queuedCount() > 0 || restartableCount() > 0;
+    const sites = inputUrls().map(sourceForUrl);
+    const hasInput = sites.length > 0;
+    const hasSoundCloud = sites.includes('soundcloud');
+    const canClipInput = hasInput && sites.every(isVideoSite);
+    const pending = queuedCount();
+    const retries = restartableCount();
     const active = activeCount();
 
     toggleButton(addButton, hasInput);
     toggleButton(clipInputButton, canClipInput);
-    toggleButton(qualityButton, showQuality);
+    updateFormatSelect(sites.concat(items.filter(canChooseFormat).map((item) => item.site)));
     toggleButton(compressButton, !hasInput);
     toggleButton(soundcloudLimitInput, hasSoundCloud);
     toggleButton(clearTextButton, hasInput);
@@ -1890,21 +1623,18 @@
     updateInputClipControls(canClipInput);
 
     addButton.disabled = !hasInput || inputResolving;
-    qualityButton.disabled = !showQuality || inputResolving;
     soundcloudLimitInput.disabled = !hasSoundCloud || inputResolving;
-    downloadButton.disabled = inputResolving || (!hasInput && !hasQueuedOrCanceled);
-    downloadButton.classList.toggle('ready', !downloadButton.disabled);
-    setTip(
-      downloadButton,
-      downloadButton.disabled
-        ? 'Paste a URL to download'
-        : (!hasInput && queuedCount() === 0 && restartableCount() > 0 ? 'Retry downloads' : 'Start download'),
-    );
+    const retry = !hasInput && !pending && retries > 0;
+    const action = retry ? 'Retry' : 'Download';
+    downloadButton.disabled = inputResolving || (!hasInput && !pending && !retries);
+    setButtonLabel(downloadButton, action);
+    downloadButton.setAttribute('aria-label', action);
+    downloadButton.title = downloadButton.disabled ? 'Paste a URL to download' : action;
   }
 
   function isIndeterminateLoading(item) {
     if (item.status === 'queued') return Boolean(item.titleLoading);
-    if (item.status === 'starting' || item.status === 'processing' || item.status === 'saving') return true;
+    if (item.status === 'starting' || item.status === 'processing') return true;
     if (['uploading', 'downloading', 'compressing'].includes(item.status)) {
       return item.percent === null || item.percent === undefined;
     }
@@ -1912,7 +1642,7 @@
   }
 
   function progressScale(item) {
-    if (item.status === 'saving' || item.status === 'processing') return 1;
+    if (item.status === 'processing') return 1;
     if (item.status === 'starting') return 0.05;
     if (['uploading', 'downloading', 'compressing'].includes(item.status)) return clamp((item.percent ?? 0) / 100, 0, 1);
     return 0;
@@ -2038,7 +1768,7 @@
       const label = !clip
         ? 'downloading '
         : item.clipMode === 'full'
-          ? 'downloading full video before cutting clip '
+          ? 'downloading full source before cutting clip '
           : 'downloading clip ';
       return label + item.percent.toFixed(1) + '%' + size + rate + left;
     }
@@ -2049,27 +1779,27 @@
     if (item.status === 'starting') return 'starting clip';
     if (item.status === 'downloading') return 'downloading clip';
     if (item.status === 'processing') return 'cutting clip';
-    if (item.status === 'saving') return 'saving clip';
     return item.status;
   }
 
   function rowClip(item) {
-    if (item.activeClip) return item.activeClip;
+    if (item.activeClip && !canEditClip(item)) return item.activeClip;
     if (!canEditClip(item) || !hasClipText(item)) return null;
     const clip = clipPayload(item);
     return clip.ok ? clip.clip : null;
   }
 
   function clipLabel(clip) {
-    return 'clip ' + formatClipTime(clip.start) + '-' + formatClipTime(clip.end) +
-      ' (' + formatClipTime(clip.end - clip.start) + ')';
+    return formatClipTime(clip.start) + '–' + formatClipTime(clip.end);
   }
 
   function paintClipTag(tag, item) {
     const clip = rowClip(item);
     const parts = [];
-    if (item.kind === 'download' && item.format === 'original') parts.push('original quality');
-    if (clip) parts.push(clipLabel(clip));
+    const format = rowFormat(item);
+    if (format === 'original') parts.push('original quality');
+    if (format === 'mp3') parts.push('MP3');
+    if (clip) parts.push('Clip ' + clipLabel(clip));
     tag.hidden = parts.length === 0;
     tag.textContent = parts.join(' · ');
   }
@@ -2086,37 +1816,49 @@
     return item.url;
   }
 
-  function singleDownloadTitle(active) {
-    if (groupRunning) return 'Group download active';
-    if (active >= MAX_ACTIVE_JOBS) return 'Max active downloads';
-    return 'Download this';
-  }
+  function rowControls(item, active) {
+    const controls = document.createElement('div');
+    controls.className = 'row-controls';
 
-  function downloadOneLabel(item) {
-    if (item.kind === 'compress') return 'compress this file';
-    return isVideoDownload(item) ? 'download this video' : 'download this track';
-  }
+    function addButton(className, icon, label, onClick) {
+      const button = document.createElement('button');
+      button.type = 'button';
+      button.className = className;
+      button.title = label;
+      button.setAttribute('aria-label', label);
+      setButtonIcon(button, icon);
+      button.addEventListener('click', onClick);
+      controls.append(button);
+      return button;
+    }
 
-  function canStartSingleDownload(item, active) {
-    return (
-      !groupRunning &&
-      active < MAX_ACTIVE_JOBS &&
-      (item.status === 'queued' || isRetryable(item))
-    );
-  }
+    if (canEditClip(item)) {
+      const label = hasClipText(item) ? 'Edit clip range' : 'Trim clip';
+      const clip = addButton('clip-toggle', 'clip', label, () => {
+        item.clipOpen = !item.clipOpen;
+        if (item.clipOpen && item.duration === null && !item.metadataPromise) {
+          item.titleLoading = true;
+          item.metadataPromise = loadTitle(item);
+        }
+        render();
+      });
+      clip.classList.toggle('active', hasClipText(item) || item.clipOpen);
+      clip.setAttribute('aria-expanded', String(item.clipOpen));
+    }
 
-  function canPreviewClipNow(item) {
-    return canEditClip(item) && hasClipText(item) && (clipPayload(item).ok || item.status === 'invalid');
-  }
+    if ((item.status === 'queued' || isRetryable(item)) && !(item.clipOpen && canEditClip(item))) {
+      const label = item.kind === 'compress' ? 'Compress this file'
+        : rowFormat(item) === 'mp3' ? 'Download MP3 audio' : 'Download this item';
+      const start = addButton('download-one', 'download', label, () => startSingleItem(item));
+      start.disabled = batch !== null || active >= MAX_ACTIVE_JOBS;
+      if (start.disabled) start.title = batch ? 'Group download active' : 'Max active downloads';
+    }
 
-  function canDownloadClipNow(item) {
-    return (
-      canEditClip(item) &&
-      hasClipText(item) &&
-      clipPayload(item).ok &&
-      !groupRunning &&
-      activeCount() < MAX_ACTIVE_JOBS
-    );
+    const label = isActive(item) ? 'Cancel download'
+      : item.status === 'complete' ? 'Dismiss' : 'Remove from queue';
+    const remove = addButton('remove-job', 'close', label, () => removeItem(item));
+    remove.classList.toggle('cancel-active', isActive(item));
+    return controls;
   }
 
   function endClipDrag() {
@@ -2402,6 +2144,7 @@
 
     const note = document.createElement('p');
     note.className = 'clip-track-note';
+    note.setAttribute('role', 'status');
 
     const zoomControls = document.createElement('div');
     zoomControls.className = 'clip-track-zoom';
@@ -2410,21 +2153,21 @@
     zoomOut.type = 'button';
     zoomOut.className = 'preview-clip clip-zoom';
     setButtonIcon(zoomOut, 'minus');
-    zoomOut.dataset.tip = 'Zoom out';
+    zoomOut.title = 'Zoom out';
     zoomOut.setAttribute('aria-label', 'zoom out');
 
     const zoomFit = document.createElement('button');
     zoomFit.type = 'button';
     zoomFit.className = 'preview-clip clip-zoom';
     setButtonLabel(zoomFit, 'fit');
-    zoomFit.dataset.tip = 'Fit selection';
+    zoomFit.title = 'Fit selection';
     zoomFit.setAttribute('aria-label', 'fit selection');
 
     const zoomIn = document.createElement('button');
     zoomIn.type = 'button';
     zoomIn.className = 'preview-clip clip-zoom';
     setButtonIcon(zoomIn, 'add');
-    zoomIn.dataset.tip = 'Zoom in';
+    zoomIn.title = 'Zoom in';
     zoomIn.setAttribute('aria-label', 'zoom in');
 
     zoomControls.append(zoomOut, zoomFit, zoomIn);
@@ -2498,12 +2241,21 @@
       zoomOut.disabled = !zoomable || zoom <= 1;
       zoomFit.disabled = !zoomable || viewState.zoom === null;
       zoomIn.disabled = !zoomable || zoom >= CLIP_ZOOMS.at(-1) || view.duration <= MIN_VIEW_SECONDS;
-      note.textContent = (options.loading ? 'loading timeline, ' : options.previewLoading ? 'loading exact frames, ' : '') +
-        'selection ' + formatClipTime(values.end - values.start) +
-        ', view ' + formatClipTime(view.start) + '-' + formatClipTime(view.end) +
-        ' of ' + formatClipTime(values.duration) +
-        ', ' + zoom + 'x' + (viewState.zoom === null && zoom > 1 ? ' fit' : '') +
-        (values.isKnownDuration ? '' : ', length unknown');
+      const selection = clipPayload({
+        clipStart: options.getStartText(),
+        clipEnd: options.getEndText(),
+        duration: options.duration,
+      });
+      note.classList.toggle('error', !selection.ok);
+      if (!selection.ok) {
+        note.textContent = selection.error;
+      } else if (!selection.clip) {
+        note.textContent = options.loading ? 'Loading timeline…' : 'Drag the handles or enter start and end times';
+      } else {
+        const length = formatClipTime(selection.clip.end - selection.clip.start);
+        const windowLabel = zoom > 1 ? ' · ' + zoom + '× zoom' : '';
+        note.textContent = length + ' selected' + windowLabel;
+      }
     }
 
     function secondsAt(clientX) {
@@ -2762,7 +2514,6 @@
       inputClipPreviewStoryboard?.sheets[0],
       inputClipPreviewSource,
       inputClipLoading,
-      inputClipPreviewLoading,
     ].join('|');
     if (inputClipTrackState && inputClipTrackState.key === key) {
       inputClipTrackState.refresh();
@@ -2776,7 +2527,6 @@
       previewStoryboard: inputClipPreviewStoryboard,
       previewSource: inputClipPreviewSource,
       loading: inputClipLoading,
-      previewLoading: inputClipPreviewLoading,
       disabled: false,
       getStartText: () => inputClipStart.value,
       getEndText: () => inputClipEnd.value,
@@ -2787,9 +2537,7 @@
         inputClipEnd.value = end;
         setStatus('');
         clipInputButton.classList.add('active');
-        inputClipClear.disabled = false;
-        inputClipPreviewButton.disabled = false;
-        inputClipDownloadButton.disabled = groupRunning || activeCount() >= MAX_ACTIVE_JOBS;
+        updateInputActions();
       },
       onChangeEnd: () => {
         replayInputPreview();
@@ -2799,11 +2547,7 @@
   }
 
   function renderInputClipPreview(showPanel) {
-    const clip = clipPayload({
-      clipStart: inputClipStart.value,
-      clipEnd: inputClipEnd.value,
-      duration: inputClipDuration,
-    });
+    const clip = clipPayload(inputRange());
     const existingVideo = inputClipPreviewPanel.querySelector('video');
     if (
       showPanel &&
@@ -2878,81 +2622,48 @@
       }, 300);
     }
 
-    const startLabel = document.createElement('label');
-    startLabel.className = 'clip-field';
-    const startText = document.createElement('span');
-    startText.textContent = 'start';
-    const startInput = document.createElement('input');
-    startInput.type = 'text';
-    startInput.name = 'clip-start';
-    startInput.placeholder = '0:00';
-    startInput.autocomplete = 'off';
-    startInput.spellcheck = false;
-    startInput.setAttribute('data-1p-ignore', '');
-    startInput.setAttribute('data-lpignore', 'true');
-    startInput.dataset.clipField = 'start';
-    startInput.value = item.clipStart;
-    startInput.disabled = !canEditClip(item);
-    startInput.setAttribute('aria-label', 'clip start time');
-    startInput.addEventListener('input', () => {
-      item.clipStart = startInput.value;
-      resetClipView(item.clipView);
-      item.clipView.focus = 'start';
-      if (clearClipValidation(item)) {
-        renderAndRestoreClipFocus(item, 'start', startInput.selectionStart, startInput.selectionEnd);
-      } else if (canEditClip(item)) {
-        refreshTrack();
-        clearClip.disabled = !hasClipText(item);
-        previewClip.disabled = !canPreviewClipNow(item);
-        clipDownload.disabled = !canDownloadClipNow(item);
-        scheduleRowPreviewReplay();
-        refreshClipTag(item);
-        updateControls();
-      }
-    });
-    startLabel.append(startText, startInput);
+    function clipField(field, key, placeholder) {
+      const label = document.createElement('label');
+      label.className = 'clip-field';
+      const caption = document.createElement('span');
+      caption.textContent = field;
+      const input = document.createElement('input');
+      input.name = 'clip-' + field;
+      input.placeholder = placeholder;
+      input.autocomplete = 'off';
+      input.spellcheck = false;
+      input.setAttribute('data-1p-ignore', '');
+      input.setAttribute('data-lpignore', 'true');
+      input.dataset.clipField = field;
+      input.value = item[key];
+      input.setAttribute('aria-label', 'clip ' + field + ' time');
+      input.addEventListener('input', () => {
+        item[key] = input.value;
+        resetClipView(item.clipView);
+        item.clipView.focus = field;
+        if (markClipEdited(item)) {
+          renderAndRestoreClipFocus(item, field, input.selectionStart, input.selectionEnd);
+        } else if (canEditClip(item)) {
+          refreshTrack();
+          updateRowActions();
+          scheduleRowPreviewReplay();
+          refreshClipTag(item);
+          updateControls();
+        }
+      });
+      label.append(caption, input);
+      return { label, input };
+    }
 
-    const endLabel = document.createElement('label');
-    endLabel.className = 'clip-field';
-    const endText = document.createElement('span');
-    endText.textContent = 'end';
-    const endInput = document.createElement('input');
-    endInput.type = 'text';
-    endInput.name = 'clip-end';
-    endInput.placeholder = '--:--';
-    endInput.autocomplete = 'off';
-    endInput.spellcheck = false;
-    endInput.setAttribute('data-1p-ignore', '');
-    endInput.setAttribute('data-lpignore', 'true');
-    endInput.dataset.clipField = 'end';
-    endInput.value = item.clipEnd;
-    endInput.disabled = !canEditClip(item);
-    endInput.setAttribute('aria-label', 'clip end time');
-    endInput.addEventListener('input', () => {
-      item.clipEnd = endInput.value;
-      resetClipView(item.clipView);
-      item.clipView.focus = 'end';
-      if (clearClipValidation(item)) {
-        renderAndRestoreClipFocus(item, 'end', endInput.selectionStart, endInput.selectionEnd);
-      } else if (canEditClip(item)) {
-        refreshTrack();
-        clearClip.disabled = !hasClipText(item);
-        previewClip.disabled = !canPreviewClipNow(item);
-        clipDownload.disabled = !canDownloadClipNow(item);
-        scheduleRowPreviewReplay();
-        refreshClipTag(item);
-        updateControls();
-      }
-    });
-    endLabel.append(endText, endInput);
+    const { label: startLabel, input: startInput } = clipField('start', 'clipStart', '0:00');
+    const { label: endLabel, input: endInput } = clipField('end', 'clipEnd', '--:--');
 
     const clearClip = document.createElement('button');
     clearClip.type = 'button';
     clearClip.className = 'clear-clip';
     setButtonIcon(clearClip, 'reset');
-    setButtonLabel(clearClip, 'reset');
+    setButtonLabel(clearClip, 'Reset');
     clearClip.setAttribute('aria-label', 'reset clip');
-    clearClip.disabled = !canEditClip(item) || !hasClipText(item);
     clearClip.addEventListener('click', () => {
       item.clipStart = '';
       item.clipEnd = '';
@@ -2961,27 +2672,14 @@
       if (item.clipPreviewReplayTimer) clearTimeout(item.clipPreviewReplayTimer);
       item.clipPreviewReplayTimer = null;
       item.clipView = newClipView();
-      clearClipValidation(item);
+      markClipEdited(item);
       render();
     });
 
     const previewClip = document.createElement('button');
     previewClip.type = 'button';
     previewClip.className = 'preview-clip';
-    previewClip.classList.toggle('active', item.clipPreviewOpen);
-    setButtonIcon(previewClip, item.clipPreviewOpen ? 'close' : 'play');
-    setButtonLabel(previewClip, item.clipPreviewOpen ? 'hide' : 'preview');
-    previewClip.setAttribute('aria-label', item.clipPreviewOpen ? 'hide preview' : 'preview clip');
-    previewClip.disabled = !canPreviewClipNow(item);
     previewClip.addEventListener('click', () => {
-      const clip = clipPayload(item);
-      if (!clip.ok) {
-        item.status = 'invalid';
-        item.error = clip.error;
-        setStatus(clip.error, true);
-        render();
-        return;
-      }
       item.clipPreviewOpen = !item.clipPreviewOpen;
       item.clipPreviewAutoPlay = item.clipPreviewOpen;
       item.previewRegenUsed = false;
@@ -2996,22 +2694,19 @@
     clipDownload.type = 'button';
     clipDownload.className = 'download-clip';
     setButtonIcon(clipDownload, 'download');
-    setButtonLabel(clipDownload, 'clip');
-    clipDownload.setAttribute('aria-label', 'download clip');
-    clipDownload.disabled = !canDownloadClipNow(item);
+    setButtonLabel(clipDownload, 'Download clip');
+    submitClipOnEnter(startInput, clipDownload);
+    submitClipOnEnter(endInput, clipDownload);
     clipDownload.addEventListener('click', () => {
-      const clip = clipPayload(item);
-      if (!clip.ok) {
-        item.status = 'invalid';
-        item.error = clip.error;
-        setStatus(clip.error, true);
-        render();
-        return;
-      }
       if (item.status === 'canceled' || item.status === 'invalid') resetForQueue(item);
       startSingleItem(item);
     });
 
+    function updateRowActions() {
+      updateClipActions(item, item.clipPreviewOpen, clearClip, previewClip, clipDownload);
+    }
+
+    updateRowActions();
     panel.append(startLabel, endLabel, clearClip, previewClip, clipDownload);
     refreshTrack = appendClipTrack(panel, {
       duration: item.duration,
@@ -3020,7 +2715,6 @@
       previewStoryboard: item.previewStoryboard,
       previewSource: item.previewSource,
       loading: item.titleLoading,
-      previewLoading: item.previewLoading,
       disabled: !canEditClip(item),
       getStartText: () => item.clipStart,
       getEndText: () => item.clipEnd,
@@ -3030,10 +2724,8 @@
         item.clipEnd = end;
         startInput.value = start;
         endInput.value = end;
-        clearClipValidation(item);
-        clearClip.disabled = !hasClipText(item);
-        previewClip.disabled = !canPreviewClipNow(item);
-        clipDownload.disabled = !canDownloadClipNow(item);
+        markClipEdited(item);
+        updateRowActions();
         refreshClipTag(item);
         updateControls();
       },
@@ -3123,13 +2815,16 @@
       const title = document.createElement('div');
       title.className = 'job-title';
 
-      const source = item.kind === 'compress' ? 'file' : sourceForUrl(item.url);
+      const source = item.site;
       const icon = document.createElement('span');
       icon.className = 'site-icon';
       icon.setAttribute('role', 'img');
-      icon.title = sourceName(source);
-      icon.setAttribute('aria-label', sourceName(source));
-      icon.append(iconForSource(source));
+      const complete = item.status === 'complete';
+      icon.title = (complete ? 'Ready · ' : '') + sourceName(source);
+      icon.setAttribute('aria-label', icon.title);
+      icon.append(complete ? makeSvg('0 0 20 20', [
+        { tag: 'use', attrs: { href: '#checkmark', stroke: 'currentColor', 'stroke-width': '2', fill: 'none' } },
+      ]) : iconForSource(source));
 
       const url = document.createElement('p');
       url.className = 'job-url';
@@ -3145,79 +2840,28 @@
       paintClipTag(tag, item);
       title.append(icon, text);
 
-      const controls = document.createElement('div');
-      controls.className = 'row-controls';
-
-      const clipToggle = document.createElement('button');
-      clipToggle.type = 'button';
-      clipToggle.className = 'clip-toggle';
-      clipToggle.classList.toggle('active', hasClipText(item) || Boolean(item.clipOpen));
-      setButtonIcon(clipToggle, 'clip');
-      clipToggle.dataset.tip = hasClipText(item) ? 'Edit clip range' : 'Trim clip';
-      clipToggle.disabled = !canEditClip(item);
-      clipToggle.setAttribute('aria-expanded', String(Boolean(item.clipOpen)));
-      clipToggle.setAttribute('aria-label', hasClipText(item) ? 'edit clip' : 'set clip');
-      clipToggle.addEventListener('click', () => {
-        item.clipOpen = !item.clipOpen;
-        if (item.clipOpen && item.duration === null && !item.metadataPromise && item.format !== 'audio') {
-          item.titleLoading = true;
-          item.metadataPromise = loadTitle(item);
-        }
-        render();
-      });
-
-      const downloadOne = document.createElement('button');
-      downloadOne.type = 'button';
-      downloadOne.className = 'download-one';
-      setButtonIcon(downloadOne, 'download');
-      if (item.status !== 'complete') downloadOne.dataset.tip = singleDownloadTitle(active);
-      downloadOne.disabled = !canStartSingleDownload(item, active);
-      downloadOne.setAttribute('aria-label', downloadOneLabel(item));
-      downloadOne.addEventListener('click', () => startSingleItem(item));
-
-      const remove = document.createElement('button');
-      remove.type = 'button';
-      remove.className = 'remove-job';
-      remove.classList.toggle('cancel-active', isActive(item));
-      setButtonIcon(remove, 'close');
-      remove.dataset.tip = isActive(item)
-        ? 'Cancel download'
-        : (item.status === 'complete' ? 'Dismiss' : 'Remove from queue');
-      remove.setAttribute('aria-label', isActive(item) ? 'cancel this download' : 'remove queued item');
-      remove.addEventListener('click', () => removeItem(item));
-
-      if (canEditClip(item)) controls.append(clipToggle);
-      controls.append(downloadOne, remove);
-      top.append(title, controls);
-
+      top.append(title, rowControls(item, active));
       row.append(top);
 
       if (canEditClip(item) && item.clipOpen) {
         row.append(renderClipPanel(item, reusableVideos.get(String(item.localId)) || null));
       }
 
-      if (item.status === 'queued' && item.titleLoading) {
+      if (isActive(item) || indeterminate) {
         const bar = document.createElement('div');
-        bar.className = 'bar indeterminate';
-        bar.append(document.createElement('div'));
+        bar.className = 'bar';
+        bar.classList.toggle('indeterminate', indeterminate);
+        const fill = document.createElement('div');
+        if (!indeterminate) fill.style.transform = 'scaleX(' + progressScale(item) + ')';
+        bar.append(fill);
         row.append(bar);
-      } else if (item.status !== 'queued' && item.status !== 'complete') {
+      }
+      if (item.status !== 'queued' && item.status !== 'complete') {
         const state = document.createElement('p');
         state.className = 'job-state';
         state.classList.toggle('error', item.status === 'failed' || item.status === 'invalid');
         state.textContent = statusText(item);
-
-        if (item.status === 'invalid') {
-          row.append(state);
-        } else {
-          const bar = document.createElement('div');
-          bar.className = 'bar';
-          bar.classList.toggle('indeterminate', indeterminate);
-          const fill = document.createElement('div');
-          if (!indeterminate) fill.style.transform = 'scaleX(' + progressScale(item) + ')';
-          bar.append(fill);
-          row.append(bar, state);
-        }
+        text.append(state);
       }
 
       return row;
@@ -3228,26 +2872,23 @@
 
   function queueItem({
     url,
-    format = 'mp4',
+    site,
     title = null,
     clipStart = '',
     clipEnd = '',
+    clipEdited = false,
     playlist = null,
-    renderNow = true,
     skipMetadata = false,
   }) {
-    const audioOnly = format === 'audio' || sourceForUrl(url) === 'discord';
-    const linkedClip = audioOnly ? null : clipRangeFromUrl(url);
-    const start = audioOnly
-      ? ''
-      : clipStart || (linkedClip?.start !== null && linkedClip?.start !== undefined ? formatClipTime(linkedClip.start) : '');
-    const end = audioOnly
-      ? ''
-      : clipEnd || (linkedClip?.end !== null && linkedClip?.end !== undefined ? formatClipTime(linkedClip.end) : '');
-    const needsMetadata = !title && format !== 'audio' && (!skipMetadata || Boolean(start || end));
+    const video = isVideoSite(site);
+    const linkedClip = video && !clipEdited ? clipRangeFromUrl(url) : null;
+    const start = video ? clipStart || (linkedClip?.start != null ? formatClipTime(linkedClip.start) : '') : '';
+    const end = video ? clipEnd || (linkedClip?.end != null ? formatClipTime(linkedClip.end) : '') : '';
+    const needsMetadata = !title && site !== 'soundcloud' && site !== 'file' && (!skipMetadata || Boolean(start || end));
     const item = {
       localId: nextLocalId,
-      kind: 'download',
+      kind: site === 'file' ? 'compress' : 'download',
+      site,
       file: null,
       upload: null,
       url,
@@ -3265,11 +2906,12 @@
       clipPreviewAutoPlay: false,
       clipPreviewReplayTimer: null,
       clipView: newClipView(),
-      format,
+      format: null,
       playlist,
       status: 'queued',
       clipStart: start,
       clipEnd: end,
+      clipEdited,
       clipOpen: Boolean(start || end),
       percent: null,
       downloadedBytes: null,
@@ -3289,13 +2931,11 @@
     nextLocalId += 1;
     items.push(item);
     if (needsMetadata) item.metadataPromise = loadTitle(item);
-    if (renderNow) render();
     return item;
   }
 
   function queueFile(file) {
-    const item = queueItem({ url: file.name, format: 'mp4', title: file.name, renderNow: false });
-    item.kind = 'compress';
+    const item = queueItem({ url: file.name, site: 'file', title: file.name });
     item.file = file;
     item.compressOptions = { ...compressOptions };
     return item;
@@ -3318,7 +2958,7 @@
         item.duration = clipDurationFromMetadata(data);
         item.thumbnail = safeThumbnailUrl(data.thumbnail) || null;
         item.storyboards = sanitizeStoryboards(data.storyboards);
-        if (item.format !== 'audio' && sourceForUrl(item.url) !== 'discord') {
+        if (isVideoSite(item.site) && !item.clipEdited) {
           if (data.clip && !hasClipText(item)) {
             item.clipStart = formatClipTime(data.clip.start);
             item.clipEnd = formatClipTime(data.clip.end);
@@ -3501,6 +3141,7 @@
       inputClipDuration = clipDurationFromMetadata(data);
       inputClipThumbnail = safeThumbnailUrl(data.thumbnail) || null;
       inputClipStoryboards = sanitizeStoryboards(data.storyboards);
+      if (inputClipUserSet) return;
       if (data.clip && !hasInputClipText()) {
         inputClipStart.value = formatClipTime(data.clip.start);
         inputClipEnd.value = formatClipTime(data.clip.end);
@@ -3531,14 +3172,18 @@
 
   async function queueInput({ autoStart = false } = {}) {
     if (inputResolving) return null;
-    const urls = urlInput.value.trim().split(/\s+/).filter(Boolean);
+    const urls = inputUrls();
     if (urls.length === 0) return [];
-    const applySharedClip = inputClipUserSet || urls.length === 1;
-    const clipStart = applySharedClip ? inputClipStart.value.trim() : '';
-    const clipEnd = applySharedClip ? inputClipEnd.value.trim() : '';
+    // A cleared field is an explicit edit, not a request for URL defaults.
+    const clipEdited = inputClipUserSet;
+    const applySharedClip = clipEdited || urls.length === 1;
+    const selection = urls.length === 1 && clipEdited ? clipPayload(inputRange()).clip : null;
+    const clipStart = selection ? formatClipTime(selection.start) : applySharedClip ? inputClipStart.value.trim() : '';
+    const clipEnd = selection ? formatClipTime(selection.end) : applySharedClip ? inputClipEnd.value.trim() : '';
     const limitText = soundcloudLimitInput.value.trim();
     let soundcloudLimit = undefined;
-    if (limitText && urls.some((url) => sourceForUrl(url) === 'soundcloud')) {
+    const hasSoundCloud = urls.some((url) => sourceForUrl(url) === 'soundcloud');
+    if (limitText && hasSoundCloud) {
       const parsedLimit = Number(limitText);
       if (!Number.isSafeInteger(parsedLimit) || parsedLimit < 1 || parsedLimit > 500) {
         setStatus('max tracks must be a whole number from 1 to 500', true);
@@ -3555,20 +3200,20 @@
     urlInput.value = '';
     soundcloudLimitInput.value = '';
     resetInputClip();
-    inputResolving = urls.some((url) => sourceForUrl(url) === 'soundcloud');
+    inputResolving = hasSoundCloud;
     if (inputResolving) setStatus('loading SoundCloud tracks');
     render();
 
     try {
       for (const url of urls) {
-        if (sourceForUrl(url) !== 'soundcloud') {
-          const format = sourceForUrl(url) === 'discord' ? 'mp3' : videoFormat();
+        const site = sourceForUrl(url);
+        if (site !== 'soundcloud') {
           queued.push(queueItem({
             url,
-            format,
+            site,
             clipStart,
             clipEnd,
-            renderNow: false,
+            clipEdited,
             skipMetadata: autoStart,
           }));
           continue;
@@ -3597,10 +3242,9 @@
             const playlist = count > 1 ? { index: index + 1, count } : null;
             queued.push(queueItem({
               url: track.url,
-              format: 'audio',
+              site: 'soundcloud',
               title: typeof track.title === 'string' ? track.title : null,
               playlist,
-              renderNow: false,
             }));
           });
         } catch (error) {
@@ -3653,11 +3297,9 @@
     item.status = status;
     item.error = message;
 
-    if (groupRunning) {
-      runQueue();
-    } else {
-      render();
-    }
+    if (status === 'complete' && !batch?.has(item)) showReadyNotice([item]);
+    if (batch) runQueue();
+    else render();
   }
 
   async function startItem(item) {
@@ -3670,6 +3312,8 @@
     item.attempt = attempt;
     const isCurrent = () => item.attempt === attempt && items.includes(item);
 
+    // Freeze the format before waiting for metadata or starting the request.
+    if (item.kind === 'download') item.format = downloadFormat(item.site);
     item.status = 'starting';
     item.error = null;
     render();
@@ -3689,7 +3333,7 @@
       item.status = 'invalid';
       item.error = clip.error;
       setStatus(clip.error, true);
-      if (groupRunning) runQueue();
+      if (batch) runQueue();
       else render();
       return;
     }
@@ -3730,7 +3374,7 @@
       await cancelServerJobId(data.jobId);
       if (isCurrent()) {
         render();
-        if (groupRunning) runQueue();
+        if (batch) runQueue();
       }
       return;
     }
@@ -3796,7 +3440,7 @@
       await cancelServerJobId(data.jobId);
       if (isCurrent()) {
         render();
-        if (groupRunning) runQueue();
+        if (batch) runQueue();
       }
       return;
     }
@@ -3851,16 +3495,10 @@
     });
 
     source.addEventListener('done', () => {
-      source.close();
       if (!isLive()) return;
-      clearReconnect();
-      item.source = null;
-      item.status = 'saving';
-      render();
+      // The browser owns the save dialog. We only know the file is ready.
       downloadFile(item);
-      window.setTimeout(() => {
-        if (item.attempt === attempt && item.status === 'saving') finishItem(item, 'complete');
-      }, 250);
+      finishItem(item, 'complete');
     });
 
     source.addEventListener('failed', (event) => {
@@ -3905,7 +3543,6 @@
   function resetForQueue(item) {
     clearReconnectTimer(item);
     item.status = 'queued';
-    if (isVideoDownload(item)) item.format = videoFormat();
     item.percent = null;
     item.downloadedBytes = null;
     item.totalBytes = null;
@@ -3926,21 +3563,23 @@
   }
 
   function startSingleItem(item) {
-    if (groupRunning || activeCount() >= MAX_ACTIVE_JOBS) return;
+    if (batch || activeCount() >= MAX_ACTIVE_JOBS) return;
     if (isRetryable(item)) resetForQueue(item);
     if (item.status !== 'queued') return;
-    groupRunning = false;
     void startItem(item);
   }
 
   function runQueue() {
-    while (activeCount() < MAX_ACTIVE_JOBS) {
-      const item = items.find((candidate) => candidate.status === 'queued');
-      if (!item) break;
+    if (!batch) return;
+    for (const item of batch) {
+      if (item.status !== 'queued') continue;
+      if (activeCount() >= MAX_ACTIVE_JOBS) break;
       void startItem(item);
     }
-    if (queuedCount() === 0 && activeCount() === 0) {
-      groupRunning = false;
+    const members = batch && [...batch];
+    if (members && !members.some((item) => item.status === 'queued' || isActive(item))) {
+      showReadyNotice(members);
+      batch = null;
     }
     render();
   }
@@ -3972,12 +3611,12 @@
       stopConnections(item);
       render();
       void cancelServerJob(item).finally(() => {
-        if (groupRunning) runQueue();
+        if (batch) runQueue();
       });
       return;
     }
 
-    item.status = 'canceled';
+    if (item.status === 'queued') batch?.delete(item);
     stopConnections(item);
     const index = items.indexOf(item);
     if (index !== -1) items.splice(index, 1);
@@ -3985,33 +3624,25 @@
     void cancelServerJob(item);
   }
 
-  function cancelAllDownloads() {
-    groupRunning = false;
+  function cancelAllDownloads(clear = false) {
+    batch = null;
+    dismissNotice();
     inputResolveToken += 1;
     inputResolving = false;
-    const cancelRequests = [];
     for (const item of items) {
       if (item.status === 'queued' || isActive(item)) {
         item.status = 'canceled';
         stopConnections(item);
-        if (item.jobId) cancelRequests.push(cancelServerJob(item));
+        if (item.jobId) void cancelServerJob(item);
       }
     }
-    setStatus('canceled');
-    render();
-    return Promise.all(cancelRequests);
-  }
-
-  cancelButton.addEventListener('click', () => {
-    void cancelAllDownloads();
-  });
-
-  clearButton.addEventListener('click', async () => {
-    await cancelAllDownloads();
-    items.length = 0;
+    if (clear) items.length = 0;
     setStatus('');
     render();
-  });
+  }
+
+  cancelButton.addEventListener('click', () => cancelAllDownloads());
+  clearButton.addEventListener('click', () => cancelAllDownloads(true));
 
   addButton.addEventListener('click', () => {
     void queueInput();
@@ -4027,17 +3658,15 @@
     for (const item of queued) startSingleItem(item);
   }
 
-  qualityButton.addEventListener('click', () => {
-    originalQuality = !originalQuality;
-    try {
-      localStorage.setItem(QUALITY_STORAGE_KEY, originalQuality ? '1' : '0');
-    } catch {}
-    for (const item of items) {
-      if (isVideoDownload(item) && ['queued', 'canceled', 'invalid', 'failed'].includes(item.status)) {
-        item.format = videoFormat();
-      }
+  formatSelect.addEventListener('change', () => {
+    const format = formatSelect.value;
+    mp3Only = format === 'mp3';
+    if (format === 'mp4' || format === 'original') {
+      videoFormat = format;
+      try {
+        localStorage.setItem(QUALITY_STORAGE_KEY, format === 'original' ? '1' : '0');
+      } catch {}
     }
-    updateQualityButton();
     render();
   });
 
@@ -4086,7 +3715,6 @@
 
   clipInputButton.addEventListener('click', () => {
     inputClipOpen = !inputClipOpen;
-    if (inputClipOpen) inputClipUserSet = true;
     if (inputClipOpen && compressOpen) {
       compressOpen = false;
       updateCompressMenu();
@@ -4100,33 +3728,19 @@
     }
   });
 
-  inputClipStart.addEventListener('input', () => {
-    inputClipUserSet = true;
-    resetClipView(inputClipView);
-    inputClipView.focus = 'start';
-    setStatus('');
-    scheduleInputPreviewReplay();
-    updateControls();
-  });
-  inputClipEnd.addEventListener('input', () => {
-    inputClipUserSet = true;
-    resetClipView(inputClipView);
-    inputClipView.focus = 'end';
-    setStatus('');
-    scheduleInputPreviewReplay();
-    updateControls();
-  });
+  for (const field of [inputClipStart, inputClipEnd]) {
+    submitClipOnEnter(field, inputClipDownloadButton);
+    field.addEventListener('input', () => {
+      inputClipUserSet = true;
+      resetClipView(inputClipView);
+      inputClipView.focus = field === inputClipStart ? 'start' : 'end';
+      setStatus('');
+      scheduleInputPreviewReplay();
+      updateControls();
+    });
+  }
 
   inputClipPreviewButton.addEventListener('click', () => {
-    const clip = clipPayload({
-      clipStart: inputClipStart.value,
-      clipEnd: inputClipEnd.value,
-      duration: inputClipDuration,
-    });
-    if (!clip.ok) {
-      setStatus(clip.error, true);
-      return;
-    }
     inputClipPreviewOpen = !inputClipPreviewOpen;
     inputClipPreviewAutoPlay = inputClipPreviewOpen;
     inputClipPreviewRegenUsed = false;
@@ -4137,24 +3751,16 @@
   });
 
   inputClipDownloadButton.addEventListener('click', async () => {
-    const clip = clipPayload({
-      clipStart: inputClipStart.value,
-      clipEnd: inputClipEnd.value,
-      duration: inputClipDuration,
-    });
-    if (!clip.ok) {
-      setStatus(clip.error, true);
-      return;
-    }
     const queued = await queueInput();
     if (!queued) return;
-    for (const item of queued) startSingleItem(item);
+    if (queued.length > 1) startBatch(queued);
+    else if (queued.length === 1) startSingleItem(queued[0]);
   });
 
   inputClipClear.addEventListener('click', () => {
     inputClipStart.value = '';
     inputClipEnd.value = '';
-    inputClipUserSet = false;
+    inputClipUserSet = true;
     inputClipPreviewOpen = false;
     inputClipPreviewAutoPlay = false;
     resetClipView(inputClipView);
@@ -4172,6 +3778,10 @@
 
   async function submitAndDownload() {
     if (inputResolving) return;
+    if (!inputClipPanel.hidden) {
+      inputClipDownloadButton.click();
+      return;
+    }
     const hasInput = urlInput.value.trim().length > 0;
     const hasWork = queuedCount() > 0 || restartableCount() > 0;
     if (!hasInput && !hasWork) return;
@@ -4179,7 +3789,14 @@
     if (queued === null) return;
     reactivateRetryableItems();
     if (queuedCount() === 0) return;
-    groupRunning = true;
+    startBatch();
+  }
+
+  function startBatch(selection = items) {
+    batch ??= new Set();
+    for (const item of selection) {
+      if (item.status === 'queued') batch.add(item);
+    }
     runQueue();
   }
 
@@ -4187,14 +3804,6 @@
     event.preventDefault();
     void submitAndDownload();
   });
-
-  for (const field of [inputClipStart, inputClipEnd]) {
-    field.addEventListener('keydown', (event) => {
-      if (event.isComposing || event.key !== 'Enter') return;
-      event.preventDefault();
-      inputClipDownloadButton.click();
-    });
-  }
 
   urlInput.addEventListener('keydown', (event) => {
     if (event.key !== 'Backspace') lastBackspaceAt = 0;
@@ -4246,7 +3855,10 @@
 
   window.addEventListener('keydown', (event) => {
     if (event.key !== 'Escape') return;
-    hideTipNow();
+    if (!notice.hidden) {
+      dismissNotice();
+      return;
+    }
     if (compressOpen) {
       compressOpen = false;
       updateCompressMenu();
@@ -4272,7 +3884,6 @@
       scheduleInputClipPreview();
     }
   });
-  updateQualityButton();
   render();
   if (window.matchMedia('(hover: hover) and (pointer: fine)').matches) {
     urlInput.focus();

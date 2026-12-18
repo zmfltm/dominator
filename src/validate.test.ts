@@ -125,6 +125,17 @@ describe('parseJobRequest', () => {
     }).ok).toBe(true);
   });
 
+  it('keeps playlist numbering exclusive to SoundCloud audio, including MP3', () => {
+    const track = {
+      url: 'https://soundcloud.com/artist/track',
+      format: 'mp3',
+      playlist: { index: 2, count: 10 },
+    };
+    expect(parseJobRequest(track)).toEqual({ ok: true, value: track });
+    expect(parseJobRequest({ ...track, url: 'https://youtu.be/x' }).ok).toBe(false);
+    expect(parseJobRequest({ ...track, format: 'mp4' }).ok).toBe(false);
+  });
+
   it.each(['cdn.discordapp.com', 'media.discordapp.net'])('accepts signed Discord audio from %s without changing the URL', (host) => {
     const url = `https://${host}/attachments/123/456/voice-message.ogg?ex=abcdef&is=123456&hm=signed`;
     expect(parseJobRequest({ url, format: 'mp3' })).toEqual({
