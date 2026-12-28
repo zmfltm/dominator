@@ -1,5 +1,5 @@
 import { serve } from '@hono/node-server';
-import { spawnSync } from 'node:child_process';
+import { spawn } from 'node:child_process';
 import { app } from './app';
 import { setHevcSupported } from './compress';
 import { probeFfmpegHevc, probeFfmpegNetwork } from './ffmpeg';
@@ -14,20 +14,42 @@ import { stopAllMetadata } from './metadata';
 import { reapStalePreviews, stopAllPreviews } from './previews';
 import { stopAllSoundCloud } from './soundcloud';
 
-function checkBinary(name: string, versionArgs: string[]): void {
-  const result = spawnSync(name, versionArgs, { stdio: 'ignore' });
-  if (result.error || result.status !== 0) {
-    console.error(
-      `dominator needs '${name}' on PATH and could not run it.\n` +
-        `Install it (e.g. 'brew install ${name}' or your distro's package) and retry.`,
-    );
-    process.exit(1);
-  }
+function checkBinary(name: string, versionArgs: string[]): Promise<boolean> {
+  return new Promise((resolve) => {
+    const child = spawn(name, versionArgs, { stdio: 'ignore' });
+    child.once('error', () => resolve(false));
+    child.once('close', (code) => resolve(code === 0));
+  });
 }
 
-checkBinary('yt-dlp', ['--version']);
-checkBinary('ffmpeg', ['-version']);
-checkBinary('ffprobe', ['-version']);
+const hostname = process.env.DOMINATOR_HOST ?? '127.0.0.1';
+if (hostname !== '127.0.0.1' && hostname !== '0.0.0.0') {
+  console.error("DOMINATOR_HOST must be '127.0.0.1' or '0.0.0.0'.");
+  process.exit(1);
+}
+
+const port = process.env.DOMINATOR_PORT ? Number(process.env.DOMINATOR_PORT) : 3000;
+if (!Number.isSafeInteger(port) || port < 1 || port > 65535) {
+  console.error('DOMINATOR_PORT must be an integer from 1 to 65535.');
+  process.exit(1);
+}
+
+const requiredBinaries: Array<[string, string[]]> = [
+  ['yt-dlp', ['--version']],
+  ['ffmpeg', ['-version']],
+  ['ffprobe', ['-version']],
+];
+const binaryChecks = await Promise.all(
+  requiredBinaries.map(async ([name, args]) => [name, await checkBinary(name, args)] as const),
+);
+const missing = binaryChecks.find(([, ok]) => !ok);
+if (missing) {
+  console.error(
+    `dominator needs '${missing[0]}' on PATH and could not run it.\n` +
+      `Install it (e.g. 'brew install ${missing[0]}' or your distro's package) and retry.`,
+  );
+  process.exit(1);
+}
 
 void probeFfmpegNetwork().then((works) => {
   setSectionDownloads(works);
@@ -43,12 +65,6 @@ void probeFfmpegNetwork().then((works) => {
 void probeFfmpegHevc().then((supported) => {
   setHevcSupported(supported);
 });
-
-const hostname = process.env.DOMINATOR_HOST ?? '127.0.0.1';
-if (hostname !== '127.0.0.1' && hostname !== '0.0.0.0') {
-  console.error("DOMINATOR_HOST must be '127.0.0.1' or '0.0.0.0'.");
-  process.exit(1);
-}
 
 // Reclaim disk from downloads the user never collected; without this a
 // long-running server (the startup sweep never fires) accumulates one full
@@ -66,7 +82,7 @@ setStartupSweep(new Promise<void>((resolve) => {
   resolveStartupSweep = resolve;
 }));
 
-const server = serve({ fetch: app.fetch, hostname, port: 3000 }, async (info) => {
+const server = serve({ fetch: app.fetch, hostname, port }, async (info) => {
   try {
     await sweepLeftoverDirs();
   } catch (err) {

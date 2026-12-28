@@ -1646,16 +1646,19 @@
     return 0;
   }
 
+  const SOURCE_NAMES = {
+    youtube: 'YouTube',
+    tiktok: 'TikTok',
+    instagram: 'Instagram',
+    x: 'X',
+    reddit: 'Reddit',
+    soundcloud: 'SoundCloud',
+    discord: 'Discord',
+    file: 'file',
+  };
+
   function sourceName(source) {
-    if (source === 'youtube') return 'YouTube';
-    if (source === 'tiktok') return 'TikTok';
-    if (source === 'instagram') return 'Instagram';
-    if (source === 'x') return 'X';
-    if (source === 'reddit') return 'Reddit';
-    if (source === 'soundcloud') return 'SoundCloud';
-    if (source === 'discord') return 'Discord';
-    if (source === 'file') return 'file';
-    return 'site';
+    return SOURCE_NAMES[source] || 'site';
   }
 
   function matchesHost(host, root) {
@@ -1692,49 +1695,41 @@
     return svg;
   }
 
-  function iconForSource(source) {
-    if (source === 'youtube') {
-      return makeSvg('0 0 24 24', [
-        { tag: 'rect', attrs: { x: '2', y: '6', width: '20', height: '12', rx: '3', fill: 'currentColor' } },
-        { attrs: { d: 'M10 9.25v5.5L15 12z', fill: '#000' } },
-      ]);
-    }
-    if (source === 'instagram') {
-      return makeSvg('0 0 24 24', [
-        { tag: 'rect', attrs: { x: '4', y: '4', width: '16', height: '16', rx: '5', fill: 'none', stroke: 'currentColor', 'stroke-width': '2' } },
-        { tag: 'circle', attrs: { cx: '12', cy: '12', r: '3.4', fill: 'none', stroke: 'currentColor', 'stroke-width': '2' } },
-        { tag: 'circle', attrs: { cx: '16.8', cy: '7.2', r: '1.1', fill: 'currentColor' } },
-      ]);
-    }
-    if (source === 'x') {
-      return makeSvg('0 0 24 24', [
-        { attrs: { d: 'M14.2 10.2 22 1h-1.9l-6.8 7.9L7.9 1H2l8.2 12L2 23h1.9l7.1-8.3 5.7 8.3H22zm-2.5 2.9-.8-1.2L4.3 2.4H7l5.3 7.6.8 1.2 6.9 9.9h-2.7z', fill: 'currentColor' } },
-      ]);
-    }
-    if (source === 'tiktok') {
-      return makeSvg('0 0 24 24', [
-        { attrs: { d: 'M16.1 2c.4 3 2.1 4.8 5 5v3.3a8.2 8.2 0 0 1-5-1.6v7.4c0 3.6-2.5 5.9-6.1 5.9A5.8 5.8 0 0 1 4 16.2c0-3.7 3-6.4 6.7-5.8v3.5c-1.7-.5-3.2.6-3.2 2.3 0 1.4 1.1 2.4 2.5 2.4 1.6 0 2.5-1 2.5-2.8V2z', fill: 'currentColor' } },
-      ]);
-    }
-    if (source === 'reddit') {
-      return makeSvg('0 0 24 24', [
-        { tag: 'circle', attrs: { cx: '12', cy: '13', r: '7.5', fill: 'none', stroke: 'currentColor', 'stroke-width': '1.8' } },
-        { attrs: { d: 'M13.5 5.7 15 2.8l3.2.8', fill: 'none', stroke: 'currentColor', 'stroke-width': '1.6', 'stroke-linecap': 'round', 'stroke-linejoin': 'round' } },
-        { tag: 'circle', attrs: { cx: '19.2', cy: '4', r: '1.5', fill: 'none', stroke: 'currentColor', 'stroke-width': '1.5' } },
-        { tag: 'circle', attrs: { cx: '9.2', cy: '12.4', r: '1.1', fill: 'currentColor' } },
-        { tag: 'circle', attrs: { cx: '14.8', cy: '12.4', r: '1.1', fill: 'currentColor' } },
-        { attrs: { d: 'M8.5 15.6c1.8 1.5 5.2 1.5 7 0', fill: 'none', stroke: 'currentColor', 'stroke-width': '1.5', 'stroke-linecap': 'round' } },
-      ]);
-    }
-    if (source === 'soundcloud') {
-      return makeSvg('0 0 24 24', [
-        { attrs: { d: 'M9.2 17.5H5.5a3.5 3.5 0 0 1-.4-7A5.8 5.8 0 0 1 16 8.7a4.4 4.4 0 1 1 .8 8.8z', fill: 'currentColor' } },
-        { attrs: { d: 'M3 12.2v4M5 10.8v6.7M7 9.5v8M9 8.2v9.3', fill: 'none', stroke: '#000', 'stroke-width': '1.1', 'stroke-linecap': 'round' } },
-      ]);
-    }
-    return makeSvg('0 0 24 24', [
+  const SOURCE_ICONS = {
+    youtube: [
+      { tag: 'rect', attrs: { x: '2', y: '6', width: '20', height: '12', rx: '3', fill: 'currentColor' } },
+      { attrs: { d: 'M10 9.25v5.5L15 12z', fill: '#000' } },
+    ],
+    instagram: [
+      { tag: 'rect', attrs: { x: '4', y: '4', width: '16', height: '16', rx: '5', fill: 'none', stroke: 'currentColor', 'stroke-width': '2' } },
+      { tag: 'circle', attrs: { cx: '12', cy: '12', r: '3.4', fill: 'none', stroke: 'currentColor', 'stroke-width': '2' } },
+      { tag: 'circle', attrs: { cx: '16.8', cy: '7.2', r: '1.1', fill: 'currentColor' } },
+    ],
+    x: [
+      { attrs: { d: 'M14.2 10.2 22 1h-1.9l-6.8 7.9L7.9 1H2l8.2 12L2 23h1.9l7.1-8.3 5.7 8.3H22zm-2.5 2.9-.8-1.2L4.3 2.4H7l5.3 7.6.8 1.2 6.9 9.9h-2.7z', fill: 'currentColor' } },
+    ],
+    tiktok: [
+      { attrs: { d: 'M16.1 2c.4 3 2.1 4.8 5 5v3.3a8.2 8.2 0 0 1-5-1.6v7.4c0 3.6-2.5 5.9-6.1 5.9A5.8 5.8 0 0 1 4 16.2c0-3.7 3-6.4 6.7-5.8v3.5c-1.7-.5-3.2.6-3.2 2.3 0 1.4 1.1 2.4 2.5 2.4 1.6 0 2.5-1 2.5-2.8V2z', fill: 'currentColor' } },
+    ],
+    reddit: [
+      { tag: 'circle', attrs: { cx: '12', cy: '13', r: '7.5', fill: 'none', stroke: 'currentColor', 'stroke-width': '1.8' } },
+      { attrs: { d: 'M13.5 5.7 15 2.8l3.2.8', fill: 'none', stroke: 'currentColor', 'stroke-width': '1.6', 'stroke-linecap': 'round', 'stroke-linejoin': 'round' } },
+      { tag: 'circle', attrs: { cx: '19.2', cy: '4', r: '1.5', fill: 'none', stroke: 'currentColor', 'stroke-width': '1.5' } },
+      { tag: 'circle', attrs: { cx: '9.2', cy: '12.4', r: '1.1', fill: 'currentColor' } },
+      { tag: 'circle', attrs: { cx: '14.8', cy: '12.4', r: '1.1', fill: 'currentColor' } },
+      { attrs: { d: 'M8.5 15.6c1.8 1.5 5.2 1.5 7 0', fill: 'none', stroke: 'currentColor', 'stroke-width': '1.5', 'stroke-linecap': 'round' } },
+    ],
+    soundcloud: [
+      { attrs: { d: 'M9.2 17.5H5.5a3.5 3.5 0 0 1-.4-7A5.8 5.8 0 0 1 16 8.7a4.4 4.4 0 1 1 .8 8.8z', fill: 'currentColor' } },
+      { attrs: { d: 'M3 12.2v4M5 10.8v6.7M7 9.5v8M9 8.2v9.3', fill: 'none', stroke: '#000', 'stroke-width': '1.1', 'stroke-linecap': 'round' } },
+    ],
+    generic: [
       { tag: 'circle', attrs: { cx: '12', cy: '12', r: '8', fill: 'none', stroke: 'currentColor', 'stroke-width': '2' } },
-    ]);
+    ],
+  };
+
+  function iconForSource(source) {
+    return makeSvg('0 0 24 24', SOURCE_ICONS[source] || SOURCE_ICONS.generic);
   }
 
   function formatBytes(bytes) {
@@ -2101,6 +2096,10 @@
     frameSeek.target = null;
   }
 
+  const clipTrackResizeObserver = new ResizeObserver((entries) => {
+    for (const entry of entries) entry.target._onTrackResize?.();
+  });
+
   function appendClipTrack(parent, options) {
     const viewState = options.viewState;
     const boards = combinedStoryboards(options.storyboards, options.previewStoryboard);
@@ -2383,19 +2382,16 @@
     track.addEventListener('pointerup', finishDrag);
     track.addEventListener('pointercancel', finishDrag);
 
-    new ResizeObserver(() => {
+    track._onTrackResize = () => {
       if (track.isConnected && boards.length) renderFrames();
-    }).observe(track);
+    };
+    clipTrackResizeObserver.observe(track);
 
     track.append(frames, leftOutside, rightOutside, fill, cursor, startHandle, endHandle);
     wrap.append(track, tools);
     parent.append(wrap);
     refresh();
     return refresh;
-  }
-
-  function clipPreviewUrl(source) {
-    return safeThumbnailUrl(source);
   }
 
   function clearPreviewPanel(parent) {
@@ -2430,7 +2426,7 @@
     video.controls = true;
     video.playsInline = true;
     video.preload = 'metadata';
-    video.src = clipPreviewUrl(source);
+    video.src = safeThumbnailUrl(source);
     video.dataset.previewSource = video.src;
     video.dataset.clipStart = String(start);
     video.dataset.clipEnd = String(end);
@@ -2484,7 +2480,7 @@
       video &&
       clip.ok &&
       clip.clip &&
-      video.dataset.previewSource === clipPreviewUrl(source) &&
+      video.dataset.previewSource === safeThumbnailUrl(source) &&
       video.dataset.clipStart === String(clip.clip.start) &&
       video.dataset.clipEnd === String(clip.clip.end)
     );
@@ -2803,11 +2799,12 @@
     const locked = batch ? 'batch' : active >= MAX_ACTIVE_JOBS ? 'full' : '';
     for (const item of items) {
       const stable = item.status === 'complete' ||
-        (item.status === 'queued' && !item.titleLoading && !item.clipOpen && !hasClipText(item));
+        ((item.status === 'queued' || item.status === 'failed' || item.status === 'canceled' || item.status === 'invalid') &&
+          !item.titleLoading && !item.clipOpen && !hasClipText(item));
       const previous = item.drawn;
       if (stable && previous?.status === item.status && previous.title === item.title &&
-          previous.format === rowFormat(item) && previous.locked === locked) continue;
-      item.drawn = stable ? { status: item.status, title: item.title, format: rowFormat(item), locked } : null;
+          previous.error === item.error && previous.format === rowFormat(item) && previous.locked === locked) continue;
+      item.drawn = stable ? { status: item.status, title: item.title, error: item.error, format: rowFormat(item), locked } : null;
       const row = document.createElement('section');
       const indeterminate = isIndeterminateLoading(item);
       row.className = 'job';
@@ -2945,17 +2942,26 @@
     return item;
   }
 
+  async function readJson(response) {
+    try {
+      return await response.json();
+    } catch {
+      return {};
+    }
+  }
+
+  async function postJson(url, payload) {
+    const response = await fetch(url, {
+      method: 'POST',
+      headers: { 'content-type': 'application/json' },
+      body: JSON.stringify(payload),
+    });
+    return { response, data: await readJson(response) };
+  }
+
   async function loadTitle(item) {
     try {
-      const response = await fetch('/api/metadata', {
-        method: 'POST',
-        headers: { 'content-type': 'application/json' },
-        body: JSON.stringify({ url: item.url }),
-      });
-      let data = {};
-      try {
-        data = await response.json();
-      } catch {}
+      const { response, data } = await postJson('/api/metadata', { url: item.url });
       if (!items.includes(item)) return;
       if (response.ok && data.title) item.title = data.title;
       if (response.ok) {
@@ -2989,10 +2995,7 @@
     while (Date.now() < deadline) {
       if (!isCurrent()) return null;
       const response = await fetch('/api/previews/' + previewId);
-      let data = {};
-      try {
-        data = await response.json();
-      } catch {}
+      const data = await readJson(response);
       if (!response.ok) throw new Error(data.error || 'preview failed');
       if (data.status === 'done' && data.spriteUrl) return data;
       if (data.status === 'error') throw new Error(data.error || 'preview failed');
@@ -3004,15 +3007,7 @@
   }
 
   async function startPreview(url, isCurrent) {
-    const response = await fetch('/api/previews', {
-      method: 'POST',
-      headers: { 'content-type': 'application/json' },
-      body: JSON.stringify({ url }),
-    });
-    let data = {};
-    try {
-      data = await response.json();
-    } catch {}
+    const { response, data } = await postJson('/api/previews', { url });
     if (!response.ok) {
       const error = new Error(data.error || 'preview failed');
       error.status = response.status;
@@ -3132,15 +3127,7 @@
     updateInputClipControls(urlInput.value.trim().length > 0);
 
     try {
-      const response = await fetch('/api/metadata', {
-        method: 'POST',
-        headers: { 'content-type': 'application/json' },
-        body: JSON.stringify({ url }),
-      });
-      let data = {};
-      try {
-        data = await response.json();
-      } catch {}
+      const { response, data } = await postJson('/api/metadata', { url });
       if (token !== inputClipMetadataToken || !response.ok) return;
       inputClipDuration = clipDurationFromMetadata(data);
       inputClipThumbnail = safeThumbnailUrl(data.thumbnail) || null;
@@ -3225,15 +3212,7 @@
 
         try {
           const payload = soundcloudLimit !== undefined ? { url, limit: soundcloudLimit } : { url };
-          const response = await fetch('/api/soundcloud', {
-            method: 'POST',
-            headers: { 'content-type': 'application/json' },
-            body: JSON.stringify(payload),
-          });
-          let data = {};
-          try {
-            data = await response.json();
-          } catch {}
+          const { response, data } = await postJson('/api/soundcloud', payload);
           if (resolveToken !== inputResolveToken) return null;
           if (!response.ok) throw new Error(data.error || 'could not load SoundCloud tracks');
           if (!Array.isArray(data.tracks) || data.tracks.length === 0) {
@@ -3351,17 +3330,9 @@
 
     let data;
     try {
-      const response = await fetch('/api/jobs', {
-        method: 'POST',
-        headers: { 'content-type': 'application/json' },
-        body: JSON.stringify(body),
-      });
-      try {
-        data = await response.json();
-      } catch {
-        data = {};
-      }
-      if (!response.ok) {
+      const result = await postJson('/api/jobs', body);
+      data = result.data;
+      if (!result.response.ok) {
         if (isCurrent() && item.status === 'starting') {
           finishItem(item, 'failed', data.error || 'could not start download');
         }
@@ -3592,10 +3563,6 @@
     } catch {}
   }
 
-  function cancelServerJob(item) {
-    return cancelServerJobId(item.jobId);
-  }
-
   function stopConnections(item) {
     clearReconnectTimer(item);
     if (item.source) item.source.close();
@@ -3611,7 +3578,7 @@
       item.status = 'canceled';
       stopConnections(item);
       render();
-      void cancelServerJob(item).finally(() => {
+      void cancelServerJobId(item.jobId).finally(() => {
         if (batch) runQueue();
       });
       return;
@@ -3623,7 +3590,7 @@
     if (index !== -1) items.splice(index, 1);
     item.row?.remove();
     render();
-    void cancelServerJob(item);
+    void cancelServerJobId(item.jobId);
   }
 
   function cancelAllDownloads(clear = false) {
@@ -3635,7 +3602,7 @@
       if (item.status === 'queued' || isActive(item)) {
         item.status = 'canceled';
         stopConnections(item);
-        if (item.jobId) void cancelServerJob(item);
+        if (item.jobId) void cancelServerJobId(item.jobId);
       }
     }
     if (clear) {

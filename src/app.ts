@@ -1,6 +1,8 @@
 import { serveStatic } from '@hono/node-server/serve-static';
-import { Hono } from 'hono';
+import { Hono, type Context } from 'hono';
 import { bodyLimit } from 'hono/body-limit';
+import { compress } from 'hono/compress';
+import { etag } from 'hono/etag';
 import { streamSSE } from 'hono/streaming';
 import { createReadStream } from 'node:fs';
 import { stat } from 'node:fs/promises';
@@ -109,20 +111,38 @@ function hasSameHost(origin: string, host: string): boolean {
   }
 }
 
-app.post('/api/metadata', async (c) => {
+async function readJsonObject(
+  c: Context,
+): Promise<{ ok: true; value: Record<string, unknown> } | { ok: false; response: Response }> {
   let body: unknown;
   try {
     body = await c.req.json();
   } catch {
-    return c.json({ error: 'request body must be JSON' }, 400);
+    return { ok: false, response: c.json({ error: 'request body must be JSON' }, 400) };
   }
   if (typeof body !== 'object' || body === null) {
-    return c.json({ error: 'request body must be a JSON object' }, 400);
+    return { ok: false, response: c.json({ error: 'request body must be a JSON object' }, 400) };
   }
-  const parsed = parseJobRequest({
-    url: (body as Record<string, unknown>).url,
-    format: 'mp4',
+  return { ok: true, value: body as Record<string, unknown> };
+}
+
+function createFileStream(
+  filePath: string,
+  label: string,
+  options?: { start?: number; end?: number },
+) {
+  const fileStream = createReadStream(filePath, options);
+  fileStream.once('error', (err) => {
+    console.error(`${label} stream error:`, err);
+    fileStream.destroy();
   });
+  return fileStream;
+}
+
+app.post('/api/metadata', async (c) => {
+  const body = await readJsonObject(c);
+  if (!body.ok) return body.response;
+  const parsed = parseJobRequest({ url: body.value.url, format: 'mp4' });
   if (!parsed.ok) {
     return c.json({ error: parsed.error }, 400);
   }
@@ -141,16 +161,9 @@ app.post('/api/metadata', async (c) => {
 });
 
 app.post('/api/soundcloud', async (c) => {
-  let body: unknown;
-  try {
-    body = await c.req.json();
-  } catch {
-    return c.json({ error: 'request body must be JSON' }, 400);
-  }
-  if (typeof body !== 'object' || body === null) {
-    return c.json({ error: 'request body must be a JSON object' }, 400);
-  }
-  const { url, limit } = body as Record<string, unknown>;
+  const body = await readJsonObject(c);
+  if (!body.ok) return body.response;
+  const { url, limit } = body.value;
   const parsed = parseJobRequest({ url, format: 'mp4' });
   if (!parsed.ok) {
     return c.json({ error: parsed.error }, 400);
@@ -177,19 +190,9 @@ app.post('/api/soundcloud', async (c) => {
 });
 
 app.post('/api/previews', async (c) => {
-  let body: unknown;
-  try {
-    body = await c.req.json();
-  } catch {
-    return c.json({ error: 'request body must be JSON' }, 400);
-  }
-  if (typeof body !== 'object' || body === null) {
-    return c.json({ error: 'request body must be a JSON object' }, 400);
-  }
-  const parsed = parseJobRequest({
-    url: (body as Record<string, unknown>).url,
-    format: 'mp4',
-  });
+  const body = await readJsonObject(c);
+  if (!body.ok) return body.response;
+  const parsed = parseJobRequest({ url: body.value.url, format: 'mp4' });
   if (!parsed.ok) {
     return c.json({ error: parsed.error }, 400);
   }
@@ -249,11 +252,7 @@ app.get('/api/previews/:id/source', async (c) => {
   } else {
     headers['Content-Length'] = String(size);
   }
-  const fileStream = createReadStream(preview.sourcePath, streamOptions);
-  fileStream.once('error', (err) => {
-    console.error(`preview source stream error for preview ${preview.id}:`, err);
-    fileStream.destroy();
-  });
+  const fileStream = createFileStream(preview.sourcePath, `preview source ${preview.id}`, streamOptions);
   return new Response(Readable.toWeb(fileStream) as ReadableStream, { status, headers });
 });
 
@@ -271,11 +270,7 @@ app.get('/api/previews/:id/sprite', async (c) => {
   } catch {
     return c.json({ error: 'preview no longer available' }, 410);
   }
-  const fileStream = createReadStream(preview.spritePath);
-  fileStream.once('error', (err) => {
-    console.error(`preview stream error for preview ${preview.id}:`, err);
-    fileStream.destroy();
-  });
+  const fileStream = createFileStream(preview.spritePath, `preview sprite ${preview.id}`);
   return new Response(Readable.toWeb(fileStream) as ReadableStream, {
     headers: {
       'Content-Type': 'image/jpeg',
@@ -321,13 +316,9 @@ function videoContentType(filePath: string): string {
 }
 
 app.post('/api/jobs', async (c) => {
-  let body: unknown;
-  try {
-    body = await c.req.json();
-  } catch {
-    return c.json({ error: 'request body must be JSON' }, 400);
-  }
-  const parsed = parseJobRequest(body);
+  const body = await readJsonObject(c);
+  if (!body.ok) return body.response;
+  const parsed = parseJobRequest(body.value);
   if (!parsed.ok) {
     return c.json({ error: parsed.error }, 400);
   }
@@ -504,11 +495,7 @@ app.get('/api/jobs/:id/file', async (c) => {
   const asciiName = filename
     .replace(/[^\x20-\x7e]/g, '_')
     .replace(/[";]/g, "'");
-  const fileStream = createReadStream(job.filePath);
-  fileStream.once('error', (err) => {
-    console.error(`file stream error for job ${job.id}:`, err);
-    fileStream.destroy();
-  });
+  const fileStream = createFileStream(job.filePath, `file ${job.id}`);
   let fullyRead = false;
   fileStream.once('end', () => {
     fullyRead = true;
@@ -533,6 +520,19 @@ app.get('/api/jobs/:id/file', async (c) => {
         `attachment; filename="${asciiName}"; filename*=UTF-8''${encodeURIComponent(filename)}`,
     },
   });
+});
+
+const staticCompress = compress();
+const staticEtag = etag();
+
+app.use('/*', async (c, next) => {
+  if (c.req.path.startsWith('/api/')) return next();
+  return staticCompress(c, next);
+});
+
+app.use('/*', async (c, next) => {
+  if (c.req.path.startsWith('/api/')) return next();
+  return staticEtag(c, next);
 });
 
 app.use('/*', async (c, next) => {

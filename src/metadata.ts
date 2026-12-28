@@ -1,8 +1,10 @@
 import { spawn, type ChildProcess } from 'node:child_process';
-import { DETACH_CHILD_PROCESS, signalProcessTree } from './process';
+import { DETACH_CHILD_PROCESS, signalProcessTree, stopChildren } from './process';
 import { parseYouTubeStoryboards, type Storyboard } from './storyboard';
 import { isYouTubeUrl } from './validate';
-import { formatYtDlpError, prepareYtDlpAuthArgs, youtubeExtractorArgs } from './ytdlp';
+import { extractYtDlpError, formatYtDlpError, prepareYtDlpAuthArgs, youtubeExtractorArgs } from './ytdlp';
+
+export { extractYtDlpError };
 
 export const METADATA_TIMEOUT_MS = 15_000;
 export const MAX_RUNNING_METADATA = 7;
@@ -21,17 +23,7 @@ const metadataByUrl = new Map<string, Promise<VideoMetadata>>();
 const cachedMetadata = new Map<string, { value: VideoMetadata; expiresAt: number }>();
 
 export async function stopAllMetadata(timeoutMs = 3000): Promise<void> {
-  const exits = [...metadataChildren].map((child) => new Promise<void>((resolve) => {
-    child.once('close', () => resolve());
-    signalProcessTree(child, 'SIGTERM');
-    setTimeout(() => signalProcessTree(child, 'SIGKILL'), 1500).unref();
-  }));
-  let timer: NodeJS.Timeout | undefined;
-  const timeout = new Promise<void>((resolve) => {
-    timer = setTimeout(resolve, timeoutMs);
-  });
-  await Promise.race([Promise.all(exits), timeout]);
-  clearTimeout(timer);
+  await stopChildren(metadataChildren, timeoutMs, 1500);
 }
 
 export class MetadataError extends Error {
@@ -110,14 +102,6 @@ function parseOptionalHttpUrl(value: unknown): string | undefined {
   }
 }
 
-export function extractYtDlpError(stderr: string): string | undefined {
-  const errorLines = stderr
-    .split('\n')
-    .map((line) => line.trim())
-    .filter((line) => line.startsWith('ERROR:'));
-  return errorLines.at(-1)?.replace(/^ERROR:\s*/, '');
-}
-
 export function fetchVideoMetadata(url: string, timeoutMs = METADATA_TIMEOUT_MS): Promise<VideoMetadata> {
   const cached = cachedMetadata.get(url);
   if (cached && cached.expiresAt > Date.now()) return Promise.resolve(cached.value);
@@ -186,7 +170,7 @@ export function buildMetadataYtDlpArgs(
 ): string[] {
   const youtubeArgs = isYouTubeUrl(url)
     ? options.fast === false
-      ? youtubeExtractorArgs(url, { fast: false })
+      ? youtubeExtractorArgs(url, { fallback: true })
       : ['--no-js-runtimes']
     : [];
   return [
@@ -266,7 +250,7 @@ async function runVideoMetadata(url: string, timeoutMs: number, fast: boolean): 
         if (code !== 0) {
           const extracted = extractYtDlpError(stderr);
           const message = extracted
-            ? formatYtDlpError(url, extracted, { hasAuth: auth.args.length > 0 })
+            ? formatYtDlpError(url, extracted, { hasAuth: auth.args.length > 0, stderr })
             : `yt-dlp exited with code ${code}`;
           settle(() => reject(new MetadataError(message)));
           return;

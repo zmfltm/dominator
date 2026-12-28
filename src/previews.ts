@@ -6,10 +6,10 @@ import { join } from 'node:path';
 import type { Readable } from 'node:stream';
 import { waitForStartupSweep } from './jobs';
 import { fetchVideoMetadata } from './metadata';
-import { DETACH_CHILD_PROCESS, signalProcessTree } from './process';
+import { DETACH_CHILD_PROCESS, signalProcessTree, stopChildren } from './process';
 import type { Storyboard } from './storyboard';
 import { isTwitterUrl, isYouTubeUrl } from './validate';
-import { formatYtDlpError, prepareRedditAuthArgs, youtubeExtractorArgs } from './ytdlp';
+import { extractYtDlpError, formatYtDlpError, prepareRedditAuthArgs, youtubeExtractorArgs } from './ytdlp';
 
 export const PREVIEW_TEMP_PREFIX = 'dominator-preview-';
 export const PREVIEW_TTL_MS = 60 * 60 * 1000;
@@ -108,12 +108,12 @@ function previewFormat(url: string): string {
 export function buildPreviewYtDlpArgs(
   url: string,
   dir: string,
-  options: { fast?: boolean; authArgs?: string[] } = {},
+  options: { fallback?: boolean; authArgs?: string[] } = {},
 ): string[] {
   return [
     '--ignore-config',
     ...(options.authArgs ?? []),
-    ...youtubeExtractorArgs(url, options),
+    ...youtubeExtractorArgs(url, { fallback: options.fallback }),
     '-f',
     previewFormat(url),
     '-S',
@@ -150,13 +150,21 @@ export function buildFilmstripFfmpegArgs(
     `tile=${PREVIEW_FRAME_COLUMNS}x${PREVIEW_FRAME_ROWS}`,
   ].join(',');
 
+  // For videos >= 60s, tile spacing is >= 2s (roughly keyframe spacing), so
+  // discarding non-keyframes at the demuxer avoids decoding thousands of P/B frames.
+  const inputSkip = duration !== undefined && duration >= 60 ? ['-discard', 'nokey'] : [];
+
   return [
     '-hide_banner',
     '-loglevel',
     'warning',
     '-y',
+    ...inputSkip,
     '-i',
     inputPath,
+    '-an',
+    '-sn',
+    '-dn',
     '-vf',
     filter,
     '-frames:v',
@@ -228,17 +236,7 @@ async function createPreview(url: string): Promise<Preview> {
 // removes preview temp directories so shutdown leaves nothing behind.
 export async function stopAllPreviews(timeoutMs = 6000): Promise<void> {
   const dirs = [...previews.values()].map((preview) => preview.dir);
-  const exits = [...previewChildren].map((child) => new Promise<void>((resolve) => {
-    child.once('close', () => resolve());
-    signalProcessTree(child, 'SIGTERM');
-    setTimeout(() => signalProcessTree(child, 'SIGKILL'), 3000).unref();
-  }));
-  let timer: NodeJS.Timeout | undefined;
-  const timeout = new Promise<void>((resolve) => {
-    timer = setTimeout(resolve, timeoutMs);
-  });
-  await Promise.race([Promise.all(exits), timeout]);
-  clearTimeout(timer);
+  await stopChildren(previewChildren, timeoutMs, 3000);
   await Promise.allSettled(dirs.map((dir) => rm(dir, { recursive: true, force: true })));
 }
 
@@ -312,16 +310,23 @@ async function downloadPreviewVideo(preview: Preview): Promise<string> {
     try {
       await runProcess(
         'yt-dlp',
-        buildPreviewYtDlpArgs(preview.url, preview.dir, { fast: true, authArgs: auth.args }),
+        buildPreviewYtDlpArgs(preview.url, preview.dir, { authArgs: auth.args }),
         PREVIEW_TIMEOUT_MS,
       );
     } catch (err) {
       if (isYouTubeUrl(preview.url) && !(err as Error).message.includes('timed out')) {
-        await runProcess(
-          'yt-dlp',
-          buildPreviewYtDlpArgs(preview.url, preview.dir, { fast: false, authArgs: auth.args }),
-          PREVIEW_TIMEOUT_MS,
-        );
+        await clearPreviewSources(preview.dir).catch(() => {});
+        try {
+          await runProcess(
+            'yt-dlp',
+            buildPreviewYtDlpArgs(preview.url, preview.dir, { fallback: true, authArgs: auth.args }),
+            PREVIEW_TIMEOUT_MS,
+          );
+        } catch (fallbackErr) {
+          throw new Error(formatYtDlpError(preview.url, (fallbackErr as Error).message, {
+            hasAuth: auth.args.length > 0,
+          }));
+        }
       } else {
         throw new Error(formatYtDlpError(preview.url, (err as Error).message, {
           hasAuth: auth.args.length > 0,
@@ -334,6 +339,15 @@ async function downloadPreviewVideo(preview: Preview): Promise<string> {
   const filePath = await findPreviewInput(preview.dir);
   if (!filePath) throw new Error('yt-dlp produced no preview video');
   return filePath;
+}
+
+async function clearPreviewSources(dir: string): Promise<void> {
+  const entries = await readdir(dir);
+  await Promise.all(
+    entries
+      .filter((name) => name.startsWith('source.'))
+      .map((name) => rm(join(dir, name), { recursive: true, force: true })),
+  );
 }
 
 async function createFilmstrip(
@@ -429,13 +443,11 @@ function runProcess(
 }
 
 function extractProcessError(stderr: string): string | undefined {
-  const lines = stderr
+  return extractYtDlpError(stderr) ?? stderr
     .split('\n')
     .map((line) => line.trim())
-    .filter(Boolean);
-  const ytDlpError = lines.findLast((line) => line.startsWith('ERROR:'));
-  if (ytDlpError) return ytDlpError.replace(/^ERROR:\s*/, '');
-  return lines.findLast((line) => /\b(error|failed|invalid)\b/i.test(line));
+    .filter(Boolean)
+    .findLast((line) => /\b(error|failed|invalid)\b/i.test(line));
 }
 
 function exitMessage(command: string, code: number | null, signal: NodeJS.Signals | null): string {

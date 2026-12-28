@@ -25,6 +25,7 @@ import { fitFileName } from './filename';
 import { createProgressTracker, type ProgressEvent } from './progress';
 import { isSoundCloudUrl, isTwitterUrl, isYouTubeUrl, type JobRequest } from './validate';
 import {
+  extractYtDlpError,
   formatYtDlpError,
   prepareYtDlpAuthArgs,
   youtubeExtractorArgs,
@@ -280,13 +281,13 @@ function sectionClipArgs(request: JobRequest): string[] {
 export function buildYtDlpArgs(
   request: JobRequest,
   dir: string,
-  options: { sections?: boolean; fast?: boolean; authArgs?: string[] } = {},
+  options: { sections?: boolean; fallback?: boolean; authArgs?: string[] } = {},
 ): string[] {
   const section = options.sections && request.clip ? sectionClipArgs(request) : [];
   return [
     '--ignore-config',
     ...(options.authArgs ?? []),
-    ...youtubeExtractorArgs(request.url, { fast: options.fast }),
+    ...youtubeExtractorArgs(request.url, { fallback: options.fallback }),
     ...formatArgs(request),
     ...section,
     ...(isTwitterUrl(request.url) ? TWITTER_CONCURRENT_FRAGMENT_ARGS : []),
@@ -546,7 +547,7 @@ export async function startJob(request: JobRequest): Promise<Job> {
 
   const useSections = sectionDownloads && Boolean(request.clip);
   if (request.clip) job.clipMode = useSections ? 'section' : 'full';
-  spawnDownload(job, request, dir, useSections, true, auth);
+  spawnDownload(job, request, dir, useSections, false, auth);
 
   return job;
 }
@@ -562,12 +563,12 @@ function spawnDownload(
   request: JobRequest,
   dir: string,
   useSections: boolean,
-  fastYouTube: boolean,
+  fallbackYouTube: boolean,
   auth: PreparedYtDlpAuth,
 ): void {
   const args = buildYtDlpArgs(request, dir, {
     sections: useSections,
-    fast: fastYouTube,
+    fallback: fallbackYouTube,
     authArgs: auth.args,
   });
   let child: ChildProcessByStdio<null, Readable, Readable>;
@@ -634,7 +635,7 @@ function spawnDownload(
     const recoverableThumbError =
       code !== 0 && isSoundCloudUrl(request.url) && isUnsupportedThumbnailEmbedError(stderr);
     if (code !== 0 && !recoverableThumbError) {
-      if (fastYouTube && isYouTubeUrl(request.url)) {
+      if (!fallbackYouTube && isYouTubeUrl(request.url)) {
         // Drop partial streams from the failed attempt so findDownloadedFile
         // cannot pick a leftover video-only .fNNN file.
         await emptyDir(dir).catch(() => {});
@@ -642,16 +643,16 @@ function spawnDownload(
           void auth.cleanup().catch(() => {});
           return;
         }
-        spawnDownload(job, request, dir, useSections, false, auth);
+        spawnDownload(job, request, dir, useSections, true, auth);
         return;
       }
       await auth.cleanup().catch(() => {});
       if (job.status !== 'running') return;
-      const extracted = extractError(stderr);
+      const extracted = extractYtDlpError(stderr);
       failJob(
         job,
         extracted
-          ? formatYtDlpError(request.url, extracted, { hasAuth: auth.args.length > 0 })
+          ? formatYtDlpError(request.url, extracted, { hasAuth: auth.args.length > 0, stderr })
           : `yt-dlp exited with code ${code}`,
       );
       return;
@@ -664,7 +665,7 @@ function spawnDownload(
         failJob(
           job,
           recoverableThumbError
-            ? (extractError(stderr) ?? `yt-dlp exited with code ${code}`)
+            ? (extractYtDlpError(stderr) ?? `yt-dlp exited with code ${code}`)
             : 'yt-dlp finished but produced no file',
         );
         return;
@@ -839,7 +840,7 @@ function runJobProcess(
         return;
       }
       if (command === python) {
-        settle(extractError(stderr) ?? 'could not convert this file');
+        settle(extractYtDlpError(stderr) ?? 'could not convert this file');
         return;
       }
       settle(extractFfmpegError(stderr) ?? ffmpegExitMessage(code, signal));
@@ -1064,12 +1065,4 @@ function ffmpegExitMessage(code: number | null, signal: NodeJS.Signals | null): 
     return `ffmpeg crashed (${signal})`;
   }
   return `ffmpeg exited with code ${code}`;
-}
-
-function extractError(stderr: string): string | undefined {
-  const errorLines = stderr
-    .split('\n')
-    .map((line) => line.trim())
-    .filter((line) => line.startsWith('ERROR:'));
-  return errorLines.at(-1)?.replace(/^ERROR:\s*/, '');
 }

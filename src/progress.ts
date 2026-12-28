@@ -45,25 +45,24 @@ function parseClock(value: string): number {
   return value.split(':').reduce((total, part) => total * 60 + Number(part), 0);
 }
 
+const BYTE_MULTIPLIERS: Record<string, number> = {
+  b: 1,
+  kb: 1000,
+  mb: 1000 ** 2,
+  gb: 1000 ** 3,
+  tb: 1000 ** 4,
+  kib: 1024,
+  mib: 1024 ** 2,
+  gib: 1024 ** 3,
+  tib: 1024 ** 4,
+};
+
 function parseByteSize(value: string | undefined, unit: string | undefined): number | undefined {
   if (!value || !unit) return undefined;
   const amount = Number(value);
   if (!Number.isFinite(amount)) return undefined;
-  const normalized = unit.toLowerCase();
-  const multipliers: Record<string, number> = {
-    b: 1,
-    kb: 1000,
-    mb: 1000 ** 2,
-    gb: 1000 ** 3,
-    tb: 1000 ** 4,
-    kib: 1024,
-    mib: 1024 ** 2,
-    gib: 1024 ** 3,
-    tib: 1024 ** 4,
-  };
-  const multiplier = multipliers[normalized];
-  if (!multiplier) return undefined;
-  return Math.round(amount * multiplier);
+  const multiplier = BYTE_MULTIPLIERS[unit.toLowerCase()];
+  return multiplier ? Math.round(amount * multiplier) : undefined;
 }
 
 const DESTINATION_RE = /^\[download\]\s+Destination:/;
