@@ -16,17 +16,18 @@ import {
 } from './ytdlp';
 
 describe('youtubeExtractorArgs', () => {
-  it('enables the current Node runtime and fast player clients for YouTube extraction', () => {
+  // Guards: YouTube intermittent 403 Forbidden on visionos client formats (yt-dlp#18323)
+  it('enables the current Node runtime and excludes visionos on primary YouTube extraction', () => {
     expect(youtubeExtractorArgs('https://youtu.be/dQw4w9WgXcQ')).toEqual([
       '--js-runtimes',
       `node:${process.execPath}`,
       '--extractor-args',
-      'youtube:player_client=visionos,web',
+      'youtube:player_client=default,-visionos',
     ]);
   });
 
   it('supports falling back to upstream YouTube player clients', () => {
-    expect(youtubeExtractorArgs('https://youtu.be/dQw4w9WgXcQ', { fast: false })).toEqual([
+    expect(youtubeExtractorArgs('https://youtu.be/dQw4w9WgXcQ', { fallback: true })).toEqual([
       '--js-runtimes',
       `node:${process.execPath}`,
     ]);
@@ -263,5 +264,32 @@ describe('formatYtDlpError', () => {
     expect(formatYtDlpError('https://youtu.be/dQw4w9WgXcQ', rawRedditAuthError)).toBe(
       rawRedditAuthError,
     );
+  });
+
+  // Guards: stale yt-dlp EJS challenge solver crash surfacing only as HTTP 403 or missing format
+  it('tells the user to update yt-dlp when YouTube JS challenge solving failed', () => {
+    const ytUrl = 'https://www.youtube.com/watch?v=5gSGKrFcj0I';
+    const stderr = [
+      'WARNING: [youtube] 5gSGKrFcj0I: n challenge solving failed: Some formats may be missing.',
+      'ERROR: unable to download video data: HTTP Error 403: Forbidden',
+    ].join('\n');
+
+    expect(
+      formatYtDlpError(ytUrl, 'unable to download video data: HTTP Error 403: Forbidden', { stderr }),
+    ).toBe('YouTube challenge solving failed. Update yt-dlp and try again.');
+
+    expect(
+      formatYtDlpError(ytUrl, '[youtube] 5gSGKrFcj0I: Requested format is not available.', { stderr }),
+    ).toBe('YouTube challenge solving failed. Update yt-dlp and try again.');
+
+    // Without a challenge-solver warning, keep the original YouTube error unchanged.
+    expect(
+      formatYtDlpError(ytUrl, 'unable to download video data: HTTP Error 403: Forbidden'),
+    ).toBe('unable to download video data: HTTP Error 403: Forbidden');
+
+    // Unrelated errors (such as unavailable videos) stay unchanged even if stderr has warnings.
+    expect(
+      formatYtDlpError(ytUrl, '[youtube] 5gSGKrFcj0I: Private video', { stderr }),
+    ).toBe('[youtube] 5gSGKrFcj0I: Private video');
   });
 });

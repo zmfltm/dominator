@@ -409,4 +409,18 @@ describe('static asset cache headers', () => {
     expect(missingFont.status).toBe(404);
     expect(missingFont.headers.get('cache-control')).toBeNull();
   });
+
+  // Guards: serving uncompressed static HTML and skipping conditional 304 revalidation
+  it('serves static HTML with ETag revalidation and gzip compression', async () => {
+    const first = await request('/', { headers: { 'accept-encoding': 'gzip' } });
+    expect(first.status).toBe(200);
+    expect(first.headers.get('content-encoding')).toBe('gzip');
+    const tag = first.headers.get('etag');
+    expect(tag).toBeTruthy();
+
+    const cached = await request('/', {
+      headers: { 'accept-encoding': 'gzip', 'if-none-match': tag! },
+    });
+    expect(cached.status).toBe(304);
+  });
 });

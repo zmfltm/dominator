@@ -20,10 +20,15 @@ describe('preview args', () => {
     expect(args).toContain('--ignore-config');
     expect(args).toContain('--js-runtimes');
     expect(args).toContain(`node:${process.execPath}`);
+    expect(args[args.indexOf('--extractor-args') + 1]).toBe('youtube:player_client=default,-visionos');
     expect(args).toContain('--max-filesize');
     expect(args).toContain('/tmp/dominator-preview-test/source.%(ext)s');
     expect(args.at(-2)).toBe('--');
     expect(args.at(-1)).toBe(url);
+
+    const fallback = buildPreviewYtDlpArgs(url, '/tmp/dominator-preview-test', { fallback: true });
+    expect(fallback).toContain('--js-runtimes');
+    expect(fallback).not.toContain('--extractor-args');
   });
 
   it('tries HLS first for Twitter/X previews', () => {
@@ -50,13 +55,23 @@ describe('preview args', () => {
     expect(args.slice(-2)).toEqual(['--', url]);
   });
 
-  it('builds a one-row ffmpeg filmstrip filter', () => {
+  // Guards: decoding audio and non-keyframe P/B frames during long-video filmstrip generation
+  it('builds a one-row ffmpeg filmstrip filter and skips non-keyframes on long videos', () => {
     const args = buildFilmstripFfmpegArgs('/tmp/source.mp4', '/tmp/sprite.jpg', 120);
     const filter = args[args.indexOf('-vf') + 1];
 
+    expect(args.slice(args.indexOf('-discard'), args.indexOf('-discard') + 2)).toEqual(['-discard', 'nokey']);
+    expect(args.indexOf('-discard')).toBeLessThan(args.indexOf('-i'));
+    expect(args).toContain('-an');
+    expect(args).toContain('-sn');
+    expect(args).toContain('-dn');
     expect(filter).toContain(`scale=${PREVIEW_FRAME_WIDTH}:${PREVIEW_FRAME_HEIGHT}`);
     expect(filter).toContain(`tile=${PREVIEW_FRAME_COLUMNS}x${PREVIEW_FRAME_ROWS}`);
     expect(args.at(-1)).toBe('/tmp/sprite.jpg');
+
+    const shortArgs = buildFilmstripFfmpegArgs('/tmp/source.mp4', '/tmp/sprite.jpg', 20);
+    expect(shortArgs).not.toContain('-discard');
+    expect(shortArgs).toContain('-an');
   });
 
   it('samples long videos across their full duration', () => {

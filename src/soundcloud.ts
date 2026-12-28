@@ -1,8 +1,7 @@
 import { spawn, type ChildProcess } from 'node:child_process';
-import { extractYtDlpError } from './metadata';
-import { DETACH_CHILD_PROCESS, signalProcessTree } from './process';
+import { DETACH_CHILD_PROCESS, signalProcessTree, stopChildren } from './process';
 import { isSoundCloudUrl, MAX_PLAYLIST_TRACKS } from './validate';
-import { prepareSoundCloudAuthArgs } from './ytdlp';
+import { extractYtDlpError, prepareSoundCloudAuthArgs } from './ytdlp';
 
 export const MAX_SOUNDCLOUD_TRACKS = MAX_PLAYLIST_TRACKS;
 export const MAX_SOUNDCLOUD_FETCH_ENTRIES = MAX_SOUNDCLOUD_TRACKS + 1;
@@ -15,17 +14,7 @@ const soundCloudChildren = new Set<ChildProcess>();
 const lookupsByKey = new Map<string, Promise<SoundCloudResult>>();
 
 export async function stopAllSoundCloud(timeoutMs = 3000): Promise<void> {
-  const exits = [...soundCloudChildren].map((child) => new Promise<void>((resolve) => {
-    child.once('close', () => resolve());
-    signalProcessTree(child, 'SIGTERM');
-    setTimeout(() => signalProcessTree(child, 'SIGKILL'), 1500).unref();
-  }));
-  let timer: NodeJS.Timeout | undefined;
-  const timeout = new Promise<void>((resolve) => {
-    timer = setTimeout(resolve, timeoutMs);
-  });
-  await Promise.race([Promise.all(exits), timeout]);
-  clearTimeout(timer);
+  await stopChildren(soundCloudChildren, timeoutMs, 1500);
 }
 
 export class SoundCloudError extends Error {

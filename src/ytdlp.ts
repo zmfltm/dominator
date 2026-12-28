@@ -32,17 +32,19 @@ const REDDIT_COOKIE_FILENAME = '.dominator-reddit-cookies.txt';
 const REDDIT_COOKIE_DOMAINS = ['reddit.com', 'redd.it', 'redditmedia.com'];
 const REDDIT_EXTRACTOR_PREFIX = /^\[Reddit\][^:]*:\s*/i;
 const YT_DLP_COOKIE_HINT = /\.\s*Use --cookies-from-browser or --cookies\b[\s\S]*$/i;
+const YOUTUBE_CHALLENGE_FAILURE = /\b(?:n|sig)\s+challenge solving failed\b/i;
+const YOUTUBE_CHALLENGE_RESULT = /HTTP Error 403|Requested format is not available/i;
 
 export function youtubeExtractorArgs(
   url: string,
-  options: { fast?: boolean } = {},
+  options: { fallback?: boolean } = {},
 ): string[] {
   if (!isYouTubeUrl(url)) return [];
   const base = ['--js-runtimes', `node:${process.execPath}`];
-  if (options.fast === false) return base;
-  // Prefer visionos then web so yt-dlp avoids tv_samsung pre-roll ad sleeps
-  // while still serving 1080p H.264+AAC streams.
-  return [...base, '--extractor-args', 'youtube:player_client=visionos,web'];
+  if (options.fallback) return base;
+  // Exclude visionos on the primary attempt because YouTube intermittently
+  // rejects visionos stream downloads with HTTP 403 (yt-dlp#18323).
+  return [...base, '--extractor-args', 'youtube:player_client=default,-visionos'];
 }
 
 export function parseSoundCloudAuth(
@@ -178,11 +180,27 @@ export async function prepareYtDlpAuthArgs(
   return NOOP_AUTH;
 }
 
+export function extractYtDlpError(stderr: string): string | undefined {
+  const errorLines = stderr
+    .split('\n')
+    .map((line) => line.trim())
+    .filter((line) => line.startsWith('ERROR:'));
+  return errorLines.at(-1)?.replace(/^ERROR:\s*/, '');
+}
+
 export function formatYtDlpError(
   url: string,
   message: string,
-  options: { hasAuth?: boolean } = {},
+  options: { hasAuth?: boolean; stderr?: string } = {},
 ): string {
+  if (
+    isYouTubeUrl(url) &&
+    options.stderr &&
+    YOUTUBE_CHALLENGE_FAILURE.test(options.stderr) &&
+    YOUTUBE_CHALLENGE_RESULT.test(message)
+  ) {
+    return 'YouTube challenge solving failed. Update yt-dlp and try again.';
+  }
   if (!isRedditUrl(url) || !REDDIT_EXTRACTOR_PREFIX.test(message)) return message;
   if (/\baccount authentication is required\b/i.test(message)) {
     return options.hasAuth

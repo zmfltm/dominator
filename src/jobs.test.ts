@@ -143,11 +143,20 @@ describe('clip args', () => {
     expect(args).toContain('--ignore-config');
     expect(args).toContain('--js-runtimes');
     expect(args).toContain(`node:${process.execPath}`);
+    expect(args[args.indexOf('--extractor-args') + 1]).toBe('youtube:player_client=default,-visionos');
     expect(args).not.toContain('--download-sections');
     expect(args).not.toContain('--concurrent-fragments');
     expect(args).toContain('/tmp/dominator-test/%(title)s.%(ext)s');
     expect(args.at(-2)).toBe('--');
     expect(args.at(-1)).toBe(url);
+
+    const fallback = buildYtDlpArgs(
+      { url, format: 'mp4' },
+      '/tmp/dominator-test',
+      { fallback: true },
+    );
+    expect(fallback).toContain('--js-runtimes');
+    expect(fallback).not.toContain('--extractor-args');
   });
 
   it('prefers HLS for Twitter/X MP4 downloads and fetches fragments in parallel', () => {
